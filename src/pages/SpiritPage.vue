@@ -1,0 +1,256 @@
+<template>
+  <q-page>
+    <WorldHero id="spirit">
+      <SpiritScene :step="step" />
+      <template #action>
+        <q-btn
+          no-caps
+          unelevated
+          class="btn"
+          :disable="risky"
+          :label="$t('breath.start')"
+          @click="start"
+        />
+      </template>
+    </WorldHero>
+    <div class="wrap">
+      <h2 class="big">{{ $t('world.breathe') }}</h2>
+      <div class="rail techs" role="radiogroup" :aria-label="$t('breath.title')">
+        <button
+          v-for="b in items"
+          :key="b.id"
+          type="button"
+          role="radio"
+          :aria-checked="id === b.id"
+          :disabled="!b.open"
+          @click="id = b.id"
+        >
+          <span class="wave" aria-hidden="true"
+            ><i v-for="(h, i) in b.wave" :key="i" :style="{ height: `${h}%` }"
+          /></span>
+          <strong>{{ $t(`breaths.${b.id}.name`) }}</strong>
+          <span v-if="!b.open" class="lock"
+            ><q-icon :name="iLock" size="16px" />{{
+              $t('breath.locked', { n: FIRST_DAY[`~${b.id}`] })
+            }}</span
+          >
+        </button>
+      </div>
+
+      <h2>{{ $t(`breaths.${id}.name`) }}</h2>
+      <p class="sub">{{ $t(`breaths.${id}.nick`) }}</p>
+      <div class="stack about">
+        <p>{{ $t(`breaths.${id}.text`) }}</p>
+        <p>{{ $t(`breaths.${id}.good`) }}</p>
+        <p v-if="$te(`breaths.${id}.care`)" class="care">
+          <q-icon :name="iCare" size="22px" /> {{ $t(`breaths.${id}.care`) }}
+        </p>
+        <div class="rhythm" :aria-label="$t('breath.pattern')">
+          <span v-for="(p, i) in phases" :key="i" :class="p.k" :style="{ flexGrow: p.s }">
+            <b class="num">{{ p.s }}</b>{{ $t(`player.${p.k}`) }}
+          </span>
+        </div>
+      </div>
+
+      <div v-if="!max" class="section">
+        <h2>{{ $t('breath.minutes') }}</h2>
+        <div class="four" role="radiogroup" :aria-label="$t('breath.minutes')">
+          <button
+            v-for="m in [2, 5, 10, 15]"
+            :key="m"
+            type="button"
+            class="option num"
+            role="radio"
+            :aria-checked="minutes === m"
+            @click="minutes = m"
+          >
+            {{ $t('common.min', { n: m }) }}
+          </button>
+        </div>
+      </div>
+      <div class="section">
+        <p v-if="risky" class="sub">{{ $t('breath.avoid') }}</p>
+        <q-btn
+          no-caps
+          unelevated
+          class="btn"
+          :disable="risky"
+          :label="$t('breath.start')"
+          @click="start"
+        />
+        <p class="sub">{{ $t('breath.text') }}</p>
+      </div>
+
+      <div class="section">
+        <h2 class="big">{{ $t('world.rest') }}</h2>
+        <div class="rail rest">
+          <router-link
+            v-for="r in ['savasana', 'legsUp', 'child', 'hero']"
+            :key="r"
+            :to="`/exercises/${r}`"
+          >
+            <span class="pic"><HeroFigure :pose="keyPose(r)" fit /></span
+            ><strong>{{ $t(`ex.${r}.name`) }}</strong>
+          </router-link>
+        </div>
+      </div>
+    </div>
+    <MessageBand />
+  </q-page>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import SpiritScene from '@/components/SpiritScene.vue'
+import MessageBand from '@/components/MessageBand.vue'
+import WorldHero from '@/components/WorldHero.vue'
+import HeroFigure from '@/components/HeroFigure.vue'
+import { useGame } from '@/stores/game'
+import { useSession } from '@/stores/session'
+import { BREATHS } from '@/data/exercises'
+import { FIRST_DAY, breathStep, safeBreath, stageOf } from '@/data/plan'
+import { breathAt, keyPose } from '@/figure/animate'
+import { unlockAudio } from '@/audio/engine'
+import { iCare, iLock } from '@/icons'
+
+const router = useRouter()
+const game = useGame()
+const session = useSession()
+
+/** The shape of each technique: how full the lungs are through one cycle. */
+const WAVES = Object.fromEntries(
+  Object.keys(BREATHS).map((b) => {
+    const { phases } = breathStep(b, 60, 1)
+    const total = phases.reduce((a, p) => a + p.s, 0)
+    return [
+      b,
+      Array.from({ length: 13 }, (_, i) => 14 + 86 * breathAt(phases, (total * i) / 13).level),
+    ]
+  }),
+)
+
+const id = ref('belly')
+const minutes = ref(5)
+const items = computed(() =>
+  Object.keys(BREATHS).map((b) => ({ id: b, open: game.isOpen.breath(b), wave: WAVES[b] })),
+)
+const max = computed(() => BREATHS[id.value].max ?? 0)
+const step = computed(() => breathStep(id.value, 60, stageOf(game.current)))
+const phases = computed(() => step.value.phases)
+const risky = computed(() => safeBreath(id.value, game.profile.conditions) !== id.value)
+
+function start() {
+  unlockAudio()
+  session.breath(id.value, max.value || minutes.value * 60)
+  router.push('/train')
+}
+</script>
+
+<style lang="scss" scoped>
+.big {
+  font-size: clamp(44px, 12vw, 60px);
+  line-height: 0.95;
+}
+.techs {
+  margin-block: 18px 32px;
+  button {
+    width: 148px;
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 16px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--wash);
+    color: var(--ink);
+    font: inherit;
+    line-height: 1.2;
+    text-align: start;
+    cursor: pointer;
+    &[aria-checked='true'] {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+    &:disabled {
+      cursor: default;
+      color: var(--sub);
+      .wave {
+        opacity: 0.4;
+      }
+    }
+  }
+}
+.wave {
+  height: 54px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  i {
+    flex: 1;
+    border-radius: 3px;
+    background: currentcolor;
+  }
+}
+.lock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+}
+.rest {
+  a {
+    width: 200px;
+    display: grid;
+    gap: 6px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .pic {
+    height: 128px;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--tile);
+  }
+}
+.about {
+  margin-top: 16px;
+}
+.care {
+  color: var(--sub);
+}
+.rhythm {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+  span {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    justify-items: center;
+    padding: 8px 2px;
+    background: var(--wash);
+    font-size: 14px;
+    line-height: 1.2;
+    border-radius: 6px;
+  }
+  .in {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  b {
+    font-family: var(--display);
+    font-size: 26px;
+    line-height: 1;
+  }
+}
+.four {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  .option {
+    justify-content: center;
+    padding: 8px;
+  }
+}
+</style>

@@ -1,0 +1,222 @@
+import { SUN } from '@/figure/poses'
+import { BREATHS, EXERCISES } from './exercises'
+
+export const DAYS = 40
+export const STAGES = 5
+export const STAGE_LEN = 8
+
+/** Real points on the Borovets – Musala trail; the hero gains height between them. */
+export const ALTITUDES = [1350, 1650, 2050, 2389, 2709, 2925]
+
+export const stageOf = (day) => Math.min(STAGES, Math.ceil(Math.max(1, day) / STAGE_LEN))
+export const isGuardian = (day) => day % STAGE_LEN === 0
+export const TEST_DAYS = [1, 8, 16, 24, 32, 40]
+
+/** Altitude in metres after `day` finished days (0 = trailhead). */
+export function altitude(day) {
+  const d = Math.max(0, Math.min(DAYS, day))
+  const s = Math.min(STAGES - 1, Math.floor(d / STAGE_LEN))
+  const k = (d - s * STAGE_LEN) / STAGE_LEN
+  return Math.round(ALTITUDES[s] + (ALTITUDES[s + 1] - ALTITUDES[s]) * k)
+}
+
+// `~id` is a breathing technique, `sun*n` is n sun salutations.
+const RAW = `
+flow     | ~belly wake sideBend sun*2 catCow child savasana
+back     | ~belly catCow sphinx cobra halfLocust child savasana
+balance  | ~even sideBend standTwist tree chair crescent savasana
+breath   | ~belly ~full hero legsUp ~even savasana
+strength | ~belly squat plank bridge birdDog child savasana
+flex     | ~even catCow seatedFold seatedTwist downDog child savasana
+flow     | ~full wake standTwist sun*3 cobra tree savasana
+guardian | ~full sideBend sun*3 squat plank cobra tree seatedFold savasana
+
+flow     | ~full wake sideBend sun*3 archFold triangle savasana
+back     | ~belly catCow cobra cobraTwist locust birdDog child savasana
+balance  | ~longExhale standTwist tree warrior triangle crescent savasana
+breath   | ~chest ~full legsUp hero ~nostril flashRelax savasana
+strength | ~belly squat boat plank bridge warrior child savasana
+flex     | ~longExhale archFold seatedFold seatedTwist heroRecline child savasana
+flow     | ~nostril wake sun*4 cobra locust triangle savasana
+guardian | ~nostril sideBend sun*4 boat warrior locust seatedTwist tree flashRelax savasana
+
+flow     | ~nostril wake standTwist sun*4 crescent halfShoulder savasana
+back     | ~full catCow cobraTwist halfLocust superman bow child savasana
+balance  | ~longExhale sideBend tree triangle warrior chair savasana
+breath   | ~full ~box halfShoulder flashRelax ~nostril savasana
+strength | ~belly squat plank boat superman bridge downDog child savasana
+flex     | ~longExhale sideBend halfShoulder heroRecline seatedFold seatedTwist savasana
+flow     | ~nostril sun*5 cobra bow crescent triangle savasana
+guardian | ~box sideBend sun*5 halfShoulder plank superman bow seatedTwist triangle flashRelax savasana
+
+flow     | ~nostril wake sun*5 archFold shoulderStand fish savasana
+back     | ~full catCow cobra locust superman bow child savasana
+balance  | ~box standTwist tree warrior triangle crescent boat savasana
+breath   | ~walk ~nostril shoulderStand fish ~longExhale savasana
+strength | ~full squat chair plank boat bridge superman child savasana
+flex     | ~longExhale archFold shoulderStand fish plough seatedFold heroRecline savasana
+flow     | ~nostril sun*6 cobraTwist bow crescent seatedTwist savasana
+guardian | ~box sideBend sun*6 shoulderStand fish plough boat bow warrior triangle flashRelax savasana
+
+flow     | ~bellows ~nostril wake sun*6 shoulderStand fish plough savasana
+back     | ~full catCow cobraTwist halfLocust locust superman bow child savasana
+balance  | ~box sideBend tree triangle warrior crescent chair savasana
+breath   | ~walk ~full ~nostril shoulderStand flashRelax ~box savasana
+strength | ~bellows squat plank boat chair superman bridge downDog savasana
+flex     | ~longExhale archFold shoulderStand plough fish seatedFold heroRecline seatedTwist savasana
+flow     | ~nostril sun*8 cobra bow crescent triangle savasana
+guardian | ~nostril sideBend sun*8 halfShoulder shoulderStand fish plough seatedFold cobra halfLocust locust bow archFold crescent heroRecline seatedTwist triangle savasana
+`
+
+export const PLAN = RAW.trim()
+  .split('\n')
+  .filter((l) => l.trim())
+  .map((line, i) => {
+    const [type, items] = line.split('|').map((s) => s.trim())
+    return {
+      day: i + 1,
+      type,
+      items: items.split(/\s+/).map((raw) => {
+        if (raw[0] === '~') return { breath: raw.slice(1) }
+        const [id, rounds] = raw.split('*')
+        return rounds ? { id, rounds: +rounds } : { id }
+      }),
+    }
+  })
+
+/** First day each exercise or technique shows up; finishing that day unlocks it for free practice. */
+export const FIRST_DAY = {}
+for (const d of PLAN) {
+  for (const it of d.items) {
+    const key = it.id ?? `~${it.breath}`
+    FIRST_DAY[key] ??= d.day
+  }
+}
+
+const HOLD = [25, 30, 40, 50, 60]
+const SIDE = [20, 25, 30, 38, 45]
+const MOVE = [40, 45, 50, 55, 60]
+const BREATH = [60, 90, 120, 150, 180]
+const RELAX = [90, 120, 150, 180, 240]
+export const LEVELS = { gentle: 0.7, normal: 1, strong: 1.3 }
+export const SUN_BEAT = 5
+const five = (n) => Math.max(10, Math.round(n / 5) * 5)
+
+/** Replaces an exercise when a health flag rules it out. Returns null if nothing fits. */
+export function safeExercise(id, conditions) {
+  const ok = (x) => !(EXERCISES[x].avoid ?? []).some((c) => conditions.includes(c))
+  if (ok(id)) return id
+  return (EXERCISES[id].alt ?? []).find(ok) ?? null
+}
+export function safeBreath(id, conditions) {
+  const b = BREATHS[id]
+  return (b.avoid ?? []).some((c) => conditions.includes(c)) ? b.alt : id
+}
+
+/** One playable step for a breathing technique. */
+export function breathStep(id, secs, stage = 1) {
+  const b = BREATHS[id]
+  const grow = 1 + (b.grow ?? 0) * ((stage - 1) / (STAGES - 1))
+  const phases = b.phases.map(([k, s, side]) => ({ k, s: Math.round(s * grow), side }))
+  const cycle = phases.reduce((a, p) => a + p.s, 0)
+  const target = Math.min(secs, b.max ?? Infinity)
+  const cycles = Math.max(2, Math.round(target / cycle))
+  return { type: 'breath', id, phases, cycle, cycles, secs: cycles * cycle }
+}
+
+/** Playable steps for one exercise (two when it has sides, one per sun salutation round). */
+export function exerciseSteps(id, { stage = 1, factor = 1, rounds, secs } = {}) {
+  const e = EXERCISES[id]
+  const s = stage - 1
+  if (e.kind === 'flow') {
+    const n = Math.max(1, Math.round((rounds ?? 2) * factor))
+    return Array.from({ length: n }, (_, i) => ({
+      type: 'flow',
+      id,
+      round: i + 1,
+      rounds: n,
+      secs: SUN.length * SUN_BEAT,
+    }))
+  }
+  if (e.sides) {
+    const t = secs ?? five(SIDE[s] * factor * (e.factor ?? 1))
+    return [1, 2].map((side) => ({ type: 'hold', id, side, secs: t }))
+  }
+  const base = { hold: HOLD, move: MOVE, relax: RELAX }[e.kind][s]
+  const k = e.kind === 'relax' ? Math.max(1, factor) : factor
+  return [{ type: e.kind, id, secs: secs ?? five(base * k * (e.factor ?? 1)) }]
+}
+
+/** Builds the full session for a day, tuned to level and health flags. */
+export function buildDay(day, { level = 'normal', conditions = [] } = {}) {
+  const stage = stageOf(day)
+  const factor = LEVELS[level] ?? 1
+  const seen = new Set()
+  const steps = []
+  for (const it of PLAN[day - 1].items) {
+    if (it.breath) {
+      const id = safeBreath(it.breath, conditions)
+      if (seen.has(`~${id}`)) continue
+      seen.add(`~${id}`)
+      steps.push(breathStep(id, BREATH[stage - 1] * Math.min(1, factor + 0.15), stage))
+      continue
+    }
+    const id = safeExercise(it.id, conditions)
+    if (!id || seen.has(id)) continue
+    // a relaxation used as a stand-in must not end the session early
+    if (id === 'savasana' && it.id !== 'savasana') continue
+    seen.add(id)
+    steps.push(...exerciseSteps(id, { stage, factor, rounds: it.rounds }))
+  }
+  return steps
+}
+
+/** Free practice: a balanced session of about `minutes` from unlocked exercises. */
+export function buildFree({
+  focus,
+  minutes,
+  unlocked,
+  conditions = [],
+  stage = 1,
+  random = Math.random,
+}) {
+  const cats = {
+    energy: ['warm', 'flow', 'strength', 'balance'],
+    strength: ['strength', 'back', 'balance'],
+    flex: ['flex', 'back', 'warm'],
+    calm: ['flex', 'relax', 'inversion'],
+  }[focus]
+  const pool = Object.keys(EXERCISES).filter(
+    (id) =>
+      id !== 'savasana' &&
+      unlocked.includes(id) &&
+      cats.includes(EXERCISES[id].cat) &&
+      safeExercise(id, conditions) === id,
+  )
+  for (let i = pool.length - 1; i > 0; i--) {
+    const k = Math.floor(random() * (i + 1))
+    ;[pool[i], pool[k]] = [pool[k], pool[i]]
+  }
+  const order = ['warm', 'flow', 'strength', 'balance', 'back', 'flex', 'inversion', 'relax']
+  const steps = [breathStep('belly', 45)]
+  const close = exerciseSteps('savasana', { stage: 1 })
+  let left = minutes * 60 - steps[0].secs - close[0].secs
+  const picked = []
+  for (let pass = 0; pass < 6 && left > 30 && pool.length; pass++) {
+    for (const id of pool) {
+      const st = exerciseSteps(id, { stage, rounds: 1 })
+      const cost = st.reduce((a, x) => a + x.secs + PREP, 0)
+      if (cost <= left + 20) {
+        picked.push({ id, st })
+        left -= cost
+      }
+    }
+  }
+  picked.sort((a, b) => order.indexOf(EXERCISES[a.id].cat) - order.indexOf(EXERCISES[b.id].cat))
+  return [...steps, ...picked.flatMap((p) => p.st), ...close]
+}
+
+export const PREP = 8
+export const prepFor = (steps, i) =>
+  i > 0 && steps[i].type === 'flow' && steps[i - 1].type === 'flow' ? 0 : PREP
+export const totalSecs = (steps) => steps.reduce((a, s, i) => a + s.secs + prepFor(steps, i), 0)

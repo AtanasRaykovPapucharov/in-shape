@@ -1,0 +1,65 @@
+<template>
+  <router-view />
+</template>
+
+<script setup>
+import { onBeforeUnmount, onMounted, watchEffect } from 'vue'
+import { useQuasar } from 'quasar'
+import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useSettings } from '@/stores/settings'
+import { useGame } from '@/stores/game'
+import { PICTURES, mudraUrl } from '@/data/worlds'
+import { MUDRAS } from '@/data/rewards'
+import { useSkin } from '@/composables/useSkin'
+
+const $q = useQuasar()
+const router = useRouter()
+const { t } = useI18n()
+const settings = useSettings()
+const game = useGame()
+const { id: skin } = useSkin()
+
+watchEffect(() => $q.dark.set(settings.theme === 'auto' ? 'auto' : settings.theme === 'dark'))
+watchEffect(() => {
+  document.documentElement.lang = settings.lang
+  document.title = t('app.name')
+  document.body.classList.toggle('skin-ninja', skin.value === 'ninja')
+  document.body.classList.toggle('skin-classic', skin.value !== 'ninja')
+  const icon = document.querySelector('link[rel="icon"][type="image/svg+xml"]')
+  if (icon) icon.href = `icons/icon${skin.value === 'ninja' ? '-ninja' : ''}.svg`
+})
+
+/** The date may have changed while the app was asleep. */
+function wake() {
+  if (document.visibilityState !== 'visible') return
+  const { used, lost } = game.refresh()
+  if (used) $q.notify({ message: t('trail.shieldUsed', { n: used }, used), color: 'secondary' })
+  else if (lost && game.done) $q.notify({ message: t('trail.streakLost'), color: 'dark' })
+}
+/** After the first visit, quietly store all pages and pictures for offline use. */
+function goOffline() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || window.self !== window.top) return
+  navigator.serviceWorker
+    .register('sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      for (const u of [...PICTURES, ...MUDRAS.map(mudraUrl)]) fetch(u).catch(() => {})
+      for (const r of router.getRoutes()) r.components?.default?.call?.()
+    })
+    .catch(() => {})
+}
+
+let timer = 0
+onMounted(() => {
+  if (document.readyState === 'complete') goOffline()
+  else window.addEventListener('load', goOffline, { once: true })
+  wake()
+  document.addEventListener('visibilitychange', wake)
+  timer = setInterval(wake, 60_000)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', wake)
+  clearInterval(timer)
+})
+</script>

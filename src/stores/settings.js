@@ -1,0 +1,26 @@
+import { defineStore } from 'pinia'
+import { mergeState, storage } from '@/core/storage'
+
+const KEY = 'forma.settings.v1'
+
+const defaults = () => ({
+  lang: '',
+  skin: 'classic', // classic | ninja
+  theme: 'auto', // auto | light | dark
+  track: 'dawn',
+  music: true,
+  volume: 0.5,
+  voice: true,
+  cues: true,
+  haptics: true,
+  freePace: false,
+})
+
+export const useSettings = defineStore('settings', {
+  state: () => mergeState(defaults(), storage.get(KEY)),
+  actions: {
+    persist() {
+      this.$subscribe((_, state) => storage.set(KEY, state), { detached: true, flush: 'sync' })
+    },
+  },
+})
