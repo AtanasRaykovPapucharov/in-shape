@@ -2,15 +2,11 @@ import previews from './previews'
 
 const url = (file) => `${import.meta.env.BASE_URL ?? './'}worlds/${file}.webp`
 
-/** Big pictures: one per world, plus the ones used between them. */
+/** Big pictures. Body, Spirit and Sleep have none: they are drawn in 3D (src/human/stars.js). */
 const FILES = {
   home: 'sunrise',
-  body: 'cave',
-  spirit: 'nebula',
   mind: 'geometry',
-  sleep: 'night',
   tree: 'tree',
-  moon: 'moon-cut',
 }
 
 export const WORLDS = ['body', 'spirit', 'mind', 'sleep']

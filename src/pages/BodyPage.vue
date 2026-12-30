@@ -1,6 +1,7 @@
 <template>
   <q-page>
     <WorldHero id="body">
+      <WorldStars id="body" :source="dance" :still="P.warrior" />
       <template #action>
         <q-btn
           v-if="open"
@@ -101,14 +102,18 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import WorldHero from '@/components/WorldHero.vue'
+import WorldStars from '@/components/WorldStars.vue'
 import HeroFigure from '@/components/HeroFigure.vue'
 import { useGame } from '@/stores/game'
 import { useSession } from '@/stores/session'
 import { CATEGORIES, EXERCISES } from '@/data/exercises'
 import { FIRST_DAY } from '@/data/plan'
-import { keyPose } from '@/figure/animate'
+import { danceAt, keyPose } from '@/figure/animate'
+import P from '@/figure/poses'
 import { unlockAudio } from '@/audio/engine'
 import { iLock, iTimer } from '@/icons'
+
+const dance = (t) => ({ pose: danceAt(t), breath: 0.5 + 0.5 * Math.sin(t * 1.4) })
 
 const FOCUS = ['energy', 'strength', 'flex', 'calm']
 const MINUTES = [5, 10, 15, 20]

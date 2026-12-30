@@ -1,6 +1,11 @@
 <template>
   <!-- a meditating constellation -->
-  <svg viewBox="-200 -190 400 330" preserveAspectRatio="xMidYMid slice" class="star">
+  <svg
+    viewBox="-200 -190 400 330"
+    preserveAspectRatio="xMidYMid slice"
+    class="star"
+    :style="{ '--star': color }"
+  >
     <g transform="translate(0 62)">
       <polyline
         v-for="(l, i) in bones"
@@ -27,8 +32,14 @@ import { solve } from '@/figure/skeleton'
 import { useClock } from '@/composables/useClock'
 
 const time = useClock(4, { on: false })
-const scale = (p) => [p[0] * 1.5, p[1] * 1.5]
-const src = solve(P.meditate)
+const props = defineProps({
+  pose: { type: Object, default: () => P.meditate },
+  color: { type: String, default: '#fff' },
+})
+const src = solve(props.pose)
+const low = src.head[1] < 60 && props.pose !== P.meditate
+const size = src.head[1] > 100 ? 1.15 : low ? 1 : 1.5
+const scale = (p) => [p[0] * size, p[1] * size - (src.head[1] > 100 ? 30 : low ? 20 : 0)]
 const j = { head: scale(src.head) }
 const bones = [
   [src.pelvis, src.mid, src.chest, src.head],
@@ -47,12 +58,12 @@ const joints = bones.flat()
 }
 .bone {
   fill: none;
-  stroke: #fff;
+  stroke: var(--star);
   stroke-opacity: 0.75;
   stroke-width: 1.6;
 }
 .dot {
-  fill: #fff;
+  fill: var(--star);
 }
 .halo {
   fill: none;

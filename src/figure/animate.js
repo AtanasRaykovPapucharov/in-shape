@@ -1,10 +1,31 @@
 import P, { SUN } from './poses.js'
 import { mix } from './skeleton.js'
+import { routeOf } from './routes.js'
 import { BREATHS, EXERCISES } from '../data/exercises.js'
 
 export const ease = (t) => {
   const k = Math.max(0, Math.min(1, t))
   return k * k * (3 - 2 * k)
+}
+
+/** Sets off gently, keeps an even pace and slows down gently; `r` is the share spent on each end. */
+function pace(x, r) {
+  const t = Math.max(0, Math.min(1, x))
+  const up = (v) => (v < r ? v ** 3 / r ** 2 - v ** 4 / (2 * r ** 3) : v - r / 2)
+  return (t < 0.5 ? up(t) : 1 - r - up(1 - t)) / (1 - r)
+}
+
+const still = (pose) => {
+  let p = pose
+  while (p.way) p = p.way.k < 0.5 ? p.way.path.from : p.way.path.to
+  return p.id
+}
+/** Seconds a person needs from one pose to another without hurrying. */
+export const travelSecs = (a, b) =>
+  Math.max(1.6, Math.min(7, routeOf(still(a), still(b)).secs * 1.2))
+/** `t` seconds into the movement from `a` to `b`, which takes `secs`. */
+export function travel(a, b, t, secs = travelSecs(a, b)) {
+  return mix(a, b, pace(t / secs, routeOf(still(a), still(b)).stops.length > 2 ? 0.3 : 0.48))
 }
 
 const named = (name, side) => P[side === 2 && P[`${name}2`] ? `${name}2` : name]
@@ -38,9 +59,11 @@ export function breathAt(phases, t) {
 function cycleFrames(frames, beat, t, side) {
   const n = frames.length
   const i = Math.floor(t / beat)
-  const k = (t % beat) / beat
-  // travel during the first 60% of a beat, then rest
-  return mix(named(frames[(i + n - 1) % n], side), named(frames[i % n], side), ease(k / 0.6))
+  const a = named(frames[(i + n - 1) % n], side)
+  const b = named(frames[i % n], side)
+  // most of a beat is movement, the rest is a moment of stillness
+  const secs = Math.max(0.6 * beat, Math.min(0.92 * beat, routeOf(a.id, b.id).secs * 1.1))
+  return travel(a, b, t % beat, secs)
 }
 
 export function sunAt(t, round = 1) {
@@ -51,8 +74,8 @@ export function sunAt(t, round = 1) {
     if (!name.startsWith('lungeLow')) return P[name]
     return P[(name === 'lungeLow') === swap ? 'lungeLow2' : 'lungeLow']
   }
-  const k = ease((t - i * SUN_BEAT) / 1.7)
-  return { index: i, cue: SUN[i][1], pose: i === 0 ? P.prayer : mix(get(i - 1), get(i), k) }
+  const at = t - i * SUN_BEAT
+  return { index: i, cue: SUN[i][1], pose: i === 0 ? P.prayer : travel(get(i - 1), get(i), at) }
 }
 
 /** Pose and lung fill for a session step, `t` seconds into it. */
@@ -73,28 +96,71 @@ export function poseAt(step, t) {
   const last = e.frames.length - 1
   if (last > 0 && t < e.beat) {
     return {
-      pose: mix(named(e.frames[0], step.side), named(e.frames[last], step.side), ease(t / e.beat)),
+      pose: travel(named(e.frames[0], step.side), named(e.frames[last], step.side), t, e.beat),
       breath,
     }
   }
   return { pose: named(e.frames[last], step.side), breath }
 }
 
+/** Where a held pose is entered from, so that its page shows how it is done. */
+const STARTS = {
+  chair: 'mountain',
+  plank: 'allFours',
+  boat: 'seatedLong',
+  sphinx: 'prone',
+  cobra: 'prone',
+  locust: 'prone',
+  superman: 'prone',
+  bow: 'prone',
+  downDog: 'allFours',
+  child: 'hero',
+  hero: 'allFours',
+  heroRecline: 'hero',
+  legsUp: 'bridgeDown',
+  halfShoulder: 'legsUp',
+  shoulderStand: 'halfShoulder',
+  plough: 'shoulderStand',
+  fish: 'savasana',
+}
+
 /** Endless preview used on exercise pages. */
 export function previewAt(id, t) {
   const e = EXERCISES[id]
   if (e.kind === 'flow') {
-    const total = SUN.length * 2.4
-    const s = (t % total) / 2.4
-    const i = Math.floor(s)
+    const beat = 2.8
+    const i = Math.floor((t / beat) % SUN.length)
     const from = P[SUN[(i + SUN.length - 1) % SUN.length][0]]
-    return mix(from, P[SUN[i][0]], ease((s - i) / 0.55))
+    return travel(from, P[SUN[i][0]], t % beat, beat * 0.85)
   }
   if (e.kind === 'move') return cycleFrames(e.frames, e.beat, t)
   if (e.sides) return cycleFrames([e.frames[0], `${e.frames[0]}2`], 5, t)
   if (e.frames.length > 1) return cycleFrames(e.frames, e.beat, t)
-  return P[e.frames[0]]
+  const [rest, pose] = [P[STARTS[id]], P[e.frames[0]]]
+  if (!rest) return pose
+  // in, held for a while, out again
+  const way = travelSecs(rest, pose)
+  const s = t % (2 * way + 7.5)
+  if (s < way) return travel(rest, pose, s, way)
+  if (s < way + 6.5) return pose
+  return travel(pose, rest, s - way - 6.5, way)
 }
+
+/** The star of „Body“ goes calmly through standing poses, one after another. */
+const DANCE = [
+  'armsUpFront',
+  'sideBend',
+  'armsUpFront',
+  'sideBend2',
+  'armsUpFront',
+  'tree',
+  'tree2',
+  'warrior',
+  'triangle',
+  'warrior2',
+  'triangle2',
+]
+export const danceAt = (t) => cycleFrames(DANCE, 4.4, t)
 
 /** The single most telling pose, for thumbnails. */
 export const keyPose = (id) => {

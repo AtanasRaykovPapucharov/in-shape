@@ -174,7 +174,10 @@
           @click="resetting = true"
         />
       </section>
-      <HubLink class="to-hub" />
+      <div class="more">
+        <HubLink />
+        <router-link to="/about">{{ $t('about.title') }}</router-link>
+      </div>
     </div>
 
     <q-dialog v-model="importing">
@@ -297,10 +300,20 @@ function reset() {
 h1 {
   margin-bottom: 28px;
 }
-// a phone has no side menu, so the way back to the hub ends this page
-.to-hub {
-  display: block;
+// a phone has no side menu, so its last two links end this page
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
   margin-top: 36px;
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 650;
+  }
   @media (min-width: 960px) {
     display: none;
   }

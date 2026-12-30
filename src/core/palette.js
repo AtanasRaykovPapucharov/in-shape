@@ -127,6 +127,8 @@ export function palette({ h, s, l, a }, dark) {
     mark: readable(a, wash, 3.4),
     // the deep version of the zone, used under photos in both modes
     shade: hex(0.2 + 0.055 * l, c, h),
+    // the light in the middle of a star scene
+    glow: hex(0.385 + 0.05 * l, Math.min(0.16, c * 2.7), h),
     nav: dark ? hex(0.235 + 0.055 * l, c, h) : '#ffffff',
     tile: hex(0.9, Math.min(0.05, c * 0.9 + 0.008), h),
   }

@@ -1,7 +1,7 @@
 <template>
   <!-- made for the dark: after a while everything but the voice fades away -->
   <div class="guide" :class="{ dim: quiet, ended }" @pointerdown="wakeUp" @keydown="wakeUp">
-    <AppPicture :src="worldUrl('sleep')" :preview="previewOf('sleep')" class="sky" />
+    <div class="sky w-sleep" aria-hidden="true" />
     <header>
       <q-btn flat round :icon="iClose" :aria-label="$t('common.close')" to="/sleep" />
     </header>
@@ -93,10 +93,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AppPicture from '@/components/AppPicture.vue'
 import { useGame } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
-import { previewOf, worldUrl } from '@/data/worlds'
 import { stopMusic } from '@/audio/engine'
 import { iClose, iNext, iPause, iPlay, iPrev } from '@/icons'
 
@@ -244,15 +242,10 @@ onBeforeUnmount(() => {
   position: fixed;
   z-index: -1;
   inset: 0;
-  object-fit: cover;
-  object-position: 50% 0;
-  opacity: 0.62;
+  // plain light instead of a live scene: this page stays open the whole night
+  background: radial-gradient(circle at 50% 24%, var(--glow), #050817 64%);
+  opacity: 0.8;
   transition: opacity 3s;
-}
-.sky :deep(.ring) {
-  top: 44px;
-  width: 28px;
-  border-width: 3px;
 }
 main {
   flex: 1;

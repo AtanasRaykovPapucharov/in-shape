@@ -14,6 +14,7 @@ import {
 } from 'three'
 import { loadModel, loadTexture } from './load'
 import { makeRest, turnAround } from './solver'
+import { makeProbes } from './floor'
 import { knit, pores } from './surfaces'
 
 /** Light goes a little way into skin and comes out red: a cheap wrap around the shadow line. */
@@ -117,6 +118,7 @@ export async function makePerson(body) {
     loadTexture('lashes.webp'),
   ])
   const rest = makeRest(model.bones)
+  const probes = makeProbes(model, rest)
   const bones = model.bones.map((b) => Object.assign(new Bone(), { name: b.name }))
   const by = Object.fromEntries(bones.map((b) => [b.name, b]))
   model.bones.forEach((b, i) => {
@@ -143,6 +145,7 @@ export async function makePerson(body) {
   group.add(bones[0])
   group.updateMatrixWorld(true)
   const skeleton = new Skeleton(bones)
+  const lids = []
   const add = (geo, mat, name, shadow = true) => {
     const mesh = new SkinnedMesh(geo, mat)
     mesh.name = name
@@ -151,6 +154,7 @@ export async function makePerson(body) {
     mesh.receiveShadow = true
     group.add(mesh)
     mesh.bind(skeleton, REST)
+    if (geo.morphAttributes.position) lids.push(mesh)
     return mesh
   }
   const skin = new MeshStandardMaterial({
@@ -180,6 +184,9 @@ export async function makePerson(body) {
     body,
     group,
     rest,
+    probes,
+    /** What the star figure is made from. */
+    cloth: { parts: [model.parts.skin, model.parts.top, model.parts.bottom], skeleton },
     /**
      * Looks are `{ top, bottom, tone, hair, ninja }`; for a ninja `top` is the suit, `bottom` the sash.
      * `load` fetches what a look needs, `wear` changes into it at once (false: not loaded yet),
@@ -237,8 +244,9 @@ export async function makePerson(body) {
       }
       return true
     },
-    /** Applies a solved pose; `breath` 0..1 opens the ribs. */
-    pose(p, breath = 0) {
+    /** Applies a solved pose; `breath` 0..1 opens the ribs, `shut` 0..1 closes the eyes. */
+    pose(p, breath = 0, shut = 0) {
+      for (const m of lids) m.morphTargetInfluences[0] = shut
       by.Hips.position.copy(p.hips)
       for (const n in p.q) by[n].quaternion.copy(p.q[n])
       for (const t of twist) {
@@ -248,8 +256,8 @@ export async function makePerson(body) {
             .multiply(q.copy(turnAround(t.like.quaternion, t.axis)).invert())
         else t.b.quaternion.copy(IDENTITY).slerp(turnAround(t.end.quaternion, t.axis), 0.85)
       }
-      const s = 1 + breath * 0.035
-      by.Spine1.scale.set(1 + breath * 0.018, 1, s)
+      const s = 1 + breath * 0.045
+      by.Spine1.scale.set(1 + breath * 0.022, 1, s)
       by.Spine2.scale.set(1, 1, 1 / s + breath * 0.02)
     },
   }

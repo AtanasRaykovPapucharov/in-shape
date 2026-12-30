@@ -31,6 +31,9 @@ def write(name, parts, extra):
                  pos=B.put(np.round((m['pos'] - lo) / sc), 16), nor=B.put(np.round(m['nor'] * 127), 8), uv=B.put(np.round((uv - ulo) / us), 16),
                  si=B.put(top, 8), sw=B.put(q, 8), idx=B.put(m['idx'].reshape(-1, 1), 16))
         if 'd' in m: p['hem'] = B.put(np.round(np.clip(m['d'] / .06, 0, 1) * 255).reshape(-1, 1), 8)
+        if 'lid' in m:  # closed eyes: only the points that move
+            on = np.where(np.abs(m['lid']).max(1) > 2e-5)[0]
+            if len(on): ls = float(np.abs(m['lid']).max() / 32000); p['lid'] = dict(sc=ls, at=B.put(on, 16), d=B.put(np.round(m['lid'][on] / ls), 16))
         meta['parts'][k] = p
     h = json.dumps(meta, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
     raw = len(h).to_bytes(4, 'little') + h + B.bytes()

@@ -50,7 +50,7 @@ npm run check      # форматиране, lint, тестове и build
 | първото зареждане        | `scripts/vite-first-paint.js`, корицата `#boot` в `index.html`               |
 | размитите картинки       | `scripts/make_previews.py`                                                   |
 | игри за ума              | `src/mind/puzzles.js` (задачи), `src/mind/games.js` (области, нива, тестове) |
-| снимки, мудри            | `scripts/import_selfpi.py`, `import_night.py`, `trace_mudras.py`             |
+| снимки, мудри            | `scripts/import_selfpi.py`, `import_moon.py`, `trace_mudras.py`              |
 | цветове и палитри        | `src/core/palette.js`                                                        |
 | музика, лого             | `scripts/make_audio.py`, `make_logo.py`                                      |
 
@@ -60,6 +60,8 @@ npm run check      # форматиране, lint, тестове и build
 
 - Всички фигури се рисуват от един общ WebGL 2 рендерер (`src/human/stage.js`) в обикновени `canvas` елементи (`View3D.vue`). Кодът и моделите се зареждат чак когато потрябват: около 0,9 MB на човек, после работят офлайн.
 - На телефон пръстът винаги скролва. Катинарът „Завърти“ отключва фигурата, а тя се заключва сама след няколко секунди или щом излезе от екрана. С мишка се върти направо.
+- Движенията: `src/figure/routes.js` е карта кой как стига от поза до поза (от „Дете“ до седнало се минава през пети и встрани, не през пода), `src/human/travel.js` ги изпълнява: дланите, стъпалата и коленете, които носят тежест, стоят на място или правят крачка. `src/human/floor.js` пази тялото над пода. `test/motion.test.js` проверява всички преходи за двете фигури.
+- „Тяло“, „Дух“, „Ум“ и „Сън“ отварят със звездна фигура (`src/human/stars.js`). Светлината взима цвета на бутоните на съответния свят, така че следва цветовете от настройките.
 - Мудрите са рисунки, а бутонът „3D“ ги превключва на 3D ръка (`settings.mudras3d`).
 - Без WebGL 2 се показват плоските рисунки.
 - Нови модели: `pip install numpy scipy pillow`, `HUMAN_ASSETS=<humanforge>/assets/human python3 people.py`, после `pack.py`, `tex.py`, `hand.py` с папката `public/human`.
@@ -69,9 +71,9 @@ npm run check      # форматиране, lint, тестове и build
 
 - Позите, дишането и редът им следват книгата „Поддръжка на човешкото тяло“ на Васил Тосев (Жанет 45, 2015). Снимки и текст от книгата не са включени.
 - Разделът за съня тръгва от идеи в „Powerful Sleep“ на Kacper Postawski, сверени с AASM, CDC и NHLBI.
-- Рисунките на 24-те мудри и снимките (изгрев, пещерата Магура, мъглявина, дърво, геометрия, Витрувианският човек) идват от стария проект selfpi. **Произходът им не е записан там, затова провери правата преди публично пускане.**
+- Рисунките на 24-те мудри и снимките (изгрев, мъглявина, дърво, геометрия, Витрувианският човек) идват от стария проект selfpi. **Произходът им не е записан там, затова провери правата преди публично пускане.**
 - Значенията на мудрите са по [Akademi](https://www.akademi.co.uk/mudras-in-mohiniattam-part-1/) и [Cyber Kerala](http://www.cyberkerala.com/kathakali/mudra.htm). „Задръж я, когато…“ е идея на приложението, не е традиция и не е лечение.
-- Нощното небе ([Jared Evans](https://unsplash.com/photos/Wwg1TzCuV9E)) и луната ([Tim McCartney](https://unsplash.com/photos/9T-ECH-1Tj0)) са свободни снимки от Unsplash, взети от [pop-os/wallpapers](https://github.com/pop-os/wallpapers), където са обявени за обществено достояние. Обработени са за приложението.
+- Луната в сферата „Сън“ ([Tim McCartney](https://unsplash.com/photos/9T-ECH-1Tj0)) е свободна снимка от Unsplash, взета от [pop-os/wallpapers](https://github.com/pop-os/wallpapers), където е обявена за обществено достояние. Обработена е за приложението.
 - Тестът за интелигентност не е стандартизиран IQ тест. Дава точки за сравнение със себе си.
 - Гласът на водача за сън е синтезиран със [Supertonic 3](https://github.com/supertone-inc/supertonic) (OpenRAIL-M). За истински глас: сложи свои записи като `public/audio/sleep-<bg|en>-<her|him>.mp3` и нагласи времената в `src/data/guide/`.
 - Хората и ръцете са направени от свободните данни на [MakeHuman / MPFB2](https://github.com/makehumancommunity/mpfb2) (CC0), взети от [humanforge](https://github.com/abdulrehman043/humanforge) (`LICENSE.ASSETS.md`). Използвани са само данните, не и кодът. Дрехите, позите, светлината и планината са направени за проекта. 3D: [three.js](https://threejs.org) (MIT).

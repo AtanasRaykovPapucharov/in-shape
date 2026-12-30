@@ -5,9 +5,7 @@
       class="passage"
       :class="[`w-${passage.id}`, { on: passage.on }]"
       aria-hidden="true"
-    >
-      <img v-if="passage.picture" :src="passage.picture" alt="" />
-    </div>
+    />
     <AppHeader :solid="!world" />
     <nav class="nav" :aria-label="$t('app.name')">
       <router-link class="brand" to="/"><AppLogo /></router-link>
@@ -25,6 +23,7 @@
       </router-link>
       <!-- on a phone there is no side menu: there it stands at the end of the settings -->
       <HubLink class="to-hub" />
+      <router-link to="/about" class="about">{{ $t('about.title') }}</router-link>
     </nav>
     <q-page-container class="page-body">
       <router-view />
@@ -65,20 +64,12 @@ const links = [
   position: fixed;
   z-index: 30;
   inset: 0;
-  background: var(--shade) !important;
+  background: radial-gradient(circle at 50% 36%, var(--glow), var(--shade) 70%) !important;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.5s ease-in-out;
   &.on {
     opacity: 1;
-  }
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 0;
-    filter: blur(14px) brightness(0.8);
-    transform: scale(1.1);
   }
 }
 
@@ -97,7 +88,8 @@ body {
   border-top: 1px solid var(--line);
 
   .brand,
-  .to-hub {
+  .to-hub,
+  .about {
     display: none;
   }
   .link {
@@ -173,6 +165,23 @@ body .main .page-body {
       flex: none;
       margin: auto 8px 0;
       --gbh-link-bg: #1a1730;
+    }
+    .about {
+      display: flex;
+      flex: none;
+      align-items: center;
+      min-height: 44px;
+      margin: 6px 0 -14px;
+      padding-inline: 8px;
+      border-radius: 12px;
+      color: var(--sub);
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      text-decoration: none;
+      &:hover {
+        color: var(--ink);
+      }
       padding-top: 16px;
     }
     .dots {

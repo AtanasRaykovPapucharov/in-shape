@@ -111,7 +111,10 @@ SMILE = {'mouth-corner-puller': .62, 'mouth-elevation': .12, 'mouth-retraction':
 def build(who):
     P = shape(**LOOKS[who])
     for n, w in SMILE.items(): add(P, 'expr/' + n, w)
-    b = body(P); b['weld'] = b['mh']; b['nor'] = normals(b['pos'], b['idx'], b['mh'])
+    # the same head with closed eyes, kept as a difference
+    P_ = P.copy()
+    for n, w in {'eye-left-closure': 1, 'eye-right-closure': 1, 'eye-left-opened-up': -SMILE['eye-left-opened-up'], 'eye-right-opened-up': -SMILE['eye-right-opened-up']}.items(): add(P_, 'expr/' + n, w)
+    b = body(P); b['lid'] = body(P_)['pos'] - b['pos']; b['weld'] = b['mh']; b['nor'] = normals(b['pos'], b['idx'], b['mh'])
     W = np.zeros((len(b['pos']), len(M['bones']))); np.add.at(W, (np.arange(len(W))[:, None], b['j']), b['w']); W /= W.sum(1, keepdims=True); W = weld_mean(W, b['mh'])
     arm = W[:, ARM].sum(1)
     W, twist = twist_split(P, b, W); b['W'] = W
@@ -150,7 +153,7 @@ def build(who):
     for n_, q_, d_ in (('top', T, top), ('bottom', L, bottom)):
         i_ = seen_[d_[:nb][seen_] > .008]; gap = ((q_[:nb][i_] - b['pos'][i_]) * b['nor'][i_]).sum(1); print(who, n_, 'cloth above skin, mm:', (gap.min() * 1000).round(1), 'points under 1 mm:', int((gap < .001).sum()), 'of', len(i_))
     # nothing of the mouth cavity is ever seen
-    skin = dict(pos=b['pos'], uv=b['uv'], W=b['W'], nor=b['nor'], idx=b['idx'][keep])
+    skin = dict(pos=b['pos'], uv=b['uv'], W=b['W'], nor=b['nor'], lid=b['lid'], idx=b['idx'][keep])
     use, inv = np.unique(skin['idx'], return_inverse=True); skin = {k: v[use] for k, v in skin.items() if k != 'idx'} | {'idx': inv.reshape(-1, 3)}
     parts['skin'] = skin
     # the optional ninja: one suit from wrist to ankle, a hood with a slit for the eyes, a sash
@@ -162,12 +165,12 @@ def build(who):
     m = dict(b, pos=Q); m['nor'] = soften(normals(Q, b['idx'], b['weld']), b['weld'], b['idx'], 3); parts['suit'] = cut(m, suit)
     band = np.minimum.reduce([.028 * u - np.abs(y - waist + .02 * u), .3 - ax]); Q = drape(b, band, .0125, 0 * y, 30, .1, 20)
     m = dict(b, pos=Q); m['nor'] = soften(normals(Q, b['idx'], b['weld']), b['weld'], b['idx'], 2); parts['sash'] = cut(m, band)
-    k = ~(suit > .012)[b['idx']].all(1); s = dict(pos=b['pos'], uv=b['uv'], W=b['W'], nor=b['nor'], idx=b['idx'][k]); use, inv = np.unique(s['idx'], return_inverse=True)
+    k = ~(suit > .012)[b['idx']].all(1); s = dict(pos=b['pos'], uv=b['uv'], W=b['W'], nor=b['nor'], lid=b['lid'], idx=b['idx'][k]); use, inv = np.unique(s['idx'], return_inverse=True)
     parts['bare'] = {k_: v[use] for k_, v in s.items() if k_ != 'idx'} | {'idx': inv.reshape(-1, 3)}
     def prox(name, key):
         p = fit(P, name); w = np.zeros((len(p['pos']), W.shape[1])); np.add.at(w, (np.arange(len(w))[:, None], p['j']), p['w']); w /= w.sum(1, keepdims=True)
         parts[key] = dict(pos=p['pos'], uv=p['uv'], W=w, nor=normals(p['pos'], p['idx'], weld_of(p['pos'])), idx=p['idx']); return p['meta']
-    prox('eyes-high-poly', 'eyes'); E = parts['eyes']; c = E['uv'][E['idx']].mean(1); E['idx'] = E['idx'][~((c[:, 0] > .86) & (c[:, 1] > .86))]; use, inv = np.unique(E['idx'], return_inverse=True); parts['eyes'] = {k: v[use] for k, v in E.items() if k != 'idx'} | {'idx': inv.reshape(-1, 3)}; prox('eyebrows-eyebrow001' if who == 'her' else 'eyebrows-eyebrow007', 'brows'); prox('eyelashes-eyelashes01', 'lashes')
+    prox('eyes-high-poly', 'eyes'); E = parts['eyes']; c = E['uv'][E['idx']].mean(1); E['idx'] = E['idx'][~((c[:, 0] > .86) & (c[:, 1] > .86))]; use, inv = np.unique(E['idx'], return_inverse=True); parts['eyes'] = {k: v[use] for k, v in E.items() if k != 'idx'} | {'idx': inv.reshape(-1, 3)}; prox('eyebrows-eyebrow001' if who == 'her' else 'eyebrows-eyebrow007', 'brows'); prox('eyelashes-eyelashes01', 'lashes'); parts['lashes']['lid'] = fit(P_, 'eyelashes-eyelashes01')['pos'] - parts['lashes']['pos']
     hair = {'short': 'hair-short02', 'bun': 'hair-rehmanpolanski_hair_bun_brown', 'long': 'hair-ponytail01'}
     for k, n in hair.items(): prox(n, 'hair-' + k)
     m = parts['hair-bun']; w_ = weld_of(m['pos']); e_ = w_[np.concatenate([m['idx'][:, [0, 1]], m['idx'][:, [1, 2]]])]

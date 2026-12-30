@@ -186,7 +186,7 @@ export default {
     enter: 'Enter {what}',
   },
   world: {
-    body: 'Dance, squat, reach. It was painted in the Magura cave thousands of years ago.',
+    body: 'Dance, squat, reach. The body loves to move.',
     spirit: 'The breath is the shortest way in. Stay here for a few breaths.',
     mind: 'Point your attention and hold it. The rest is noise.',
     sleep: 'The strongest training is the one you do lying down.',
@@ -426,7 +426,7 @@ export default {
       'The poses, breathing techniques and their order follow Vasil Tosev’s practice. The descriptions are newly written and the figures were made for this app. The book’s advice on cleanses, fasting and stopping medication is left out on purpose. The sleep section starts from ideas in Kacper Postawski’s “Powerful Sleep”, checked against AASM, CDC and NHLBI. His advice to sleep 4 to 6 hours is not included.',
     credits: 'Music, pictures and typeface',
     creditsText:
-      'The music, games, mountain and movements of the figures were made for this app. The people and hands are built from the free MakeHuman models (CC0). The night sky and the moon are free photos from Unsplash. The shapes of the mudras, the sunrise, cave, nebula, tree and geometry come from the selfpi project. The meanings of the mudras follow Akademi and Cyber Kerala; when to hold them is our own idea. The typeface is Sofia Sans, OFL licence.',
+      'The music, games, mountain and movements of the figures were made for this app. The people and hands are built from the free MakeHuman models (CC0). The star figures in Body, Spirit, Mind and Sleep are drawn live. The moon in the sphere is a free photo from Unsplash. The shapes of the mudras, the sunrise, nebula, tree and geometry come from the selfpi project. The meanings of the mudras follow Akademi and Cyber Kerala; when to hold them is our own idea. The typeface is Sofia Sans, OFL licence.',
   },
   notFound: {
     title: 'No footprints here',

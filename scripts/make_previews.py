@@ -8,10 +8,11 @@ from PIL import Image, ImageFilter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 W = ROOT / "public" / "worlds"
+P = ROOT / "scripts" / "pictures"  # used only here, not shipped with the app
 S = 460
 
 def orb(name, src, base, left=None):
-    im = Image.open(W / f"{src}.webp").convert("RGBA")
+    im = Image.open((P if (P / f"{src}.webp").exists() else W) / f"{src}.webp").convert("RGBA")
     side = min(im.size); x = (im.width - side) // 2 if left is None else round((im.width - side) * left)
     im = im.crop((x, 0, x + side, side)).resize((S, S), Image.LANCZOS)
     out = Image.new("RGBA", (S, S), base); out.alpha_composite(im)
@@ -29,7 +30,7 @@ def blur(name, size=24):
     b = io.BytesIO(); im.save(b, "WEBP", quality=42, method=6)
     return "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode()
 
-names = ("sunrise", "cave", "nebula", "night", "tree")
+names = ("sunrise", "tree")
 body = "".join(f"  {n}: '{blur(n)}',\n" for n in names)
 (ROOT / "src" / "data" / "previews.js").write_text(
     "/** Tiny blurred pictures shown while the real ones load. Made by scripts/make_previews.py. */\n"

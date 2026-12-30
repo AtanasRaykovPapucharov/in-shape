@@ -85,6 +85,7 @@ function yogaMat() {
       roughness: 0.93,
       normalMap: relief,
       normalScale: new Vector2(0.4, 0.4),
+      transparent: true,
     }),
   )
   m.receiveShadow = true

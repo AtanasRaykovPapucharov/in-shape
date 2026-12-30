@@ -70,12 +70,22 @@ const lerpAngle = (a, b, k) => {
 }
 const lerp = (a, b, k) => a + (b - a) * k
 
+const ways = new WeakMap()
+/** One object for every pair, so that the 3D figure works out its way between them only once. */
+function wayOf(a, b) {
+  let to = ways.get(a)
+  if (!to) ways.set(a, (to = new Map()))
+  if (!to.has(b)) to.set(b, { from: a, to: b })
+  return to.get(b)
+}
+
+/** A pose on its way from `a` to `b`. The angles are for the flat figure, `way` is for the 3D one. */
 export function mix(a, b, k) {
-  if (k <= 0) return a
+  if (k <= 0 || a === b) return a
   if (k >= 1) return b
   const arr = (x, y) => x.map((v, i) => lerpAngle(v, y[i], k))
   return {
-    mix: [a, b, k],
+    way: { path: wayOf(a, b), k },
     front: lerp(a.front, b.front, k),
     look: k < 0.5 ? a.look : b.look,
     t1: lerpAngle(a.t1, b.t1, k),

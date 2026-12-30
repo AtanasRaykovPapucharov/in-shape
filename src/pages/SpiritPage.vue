@@ -95,7 +95,7 @@
         </div>
       </div>
     </div>
-    <MessageBand />
+    <MessageBand stars />
   </q-page>
 </template>
 

@@ -158,8 +158,7 @@ import { useWakeLock } from '@/composables/useWakeLock'
 import { isGuardian, stageOf } from '@/data/plan'
 import { FOES } from '@/data/rewards'
 import P from '@/figure/poses'
-import { breathAt, ease, poseAt, sunAt } from '@/figure/animate'
-import { mix } from '@/figure/skeleton'
+import { breathAt, poseAt, sunAt, travel } from '@/figure/animate'
 import { buzz, cue, hush, say, unlockAudio } from '@/audio/engine'
 import { iClose, iMute, iNext, iPause, iPlay, iPrev, iSound } from '@/icons'
 
@@ -251,8 +250,7 @@ const figure = computed(() => {
   if (!started.value) return { pose: poseAt(s, 0).pose, breath: 0.4 + 0.4 * Math.sin(time.value) }
   if (run.phase.value === 'prep') {
     const target = poseAt(s, 0).pose
-    const k = reducedMotion() ? 1 : ease(run.elapsed.value / 2.2)
-    const pose = mix(from, target, k)
+    const pose = reducedMotion() ? target : travel(from, target, run.elapsed.value)
     return { pose, breath: 0.3 }
   }
   const now = poseAt(s, run.elapsed.value)

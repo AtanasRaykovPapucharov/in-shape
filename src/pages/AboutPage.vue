@@ -1,6 +1,6 @@
 <template>
   <q-page>
-    <TopBar :title="$t('about.title')" @back="$router.push('/me')" />
+    <TopBar :title="$t('about.title')" @back="back" />
     <div class="wrap">
       <section class="stack">
         <h2>{{ $t('about.safety') }}</h2>
@@ -28,11 +28,15 @@
 </template>
 
 <script setup>
+import { useRouter } from 'vue-router'
 import TopBar from '@/components/TopBar.vue'
 import { useLabels } from '@/composables/useLabels'
 import { SOURCES } from '@/data/sources'
 
 const { list } = useLabels()
+const router = useRouter()
+/** To where the visitor came from; opened by a link it leads to the profile. */
+const back = () => (window.history.state?.back ? router.back() : router.push('/me'))
 const host = (u) => new URL(u).hostname.replace('www.', '')
 </script>
 

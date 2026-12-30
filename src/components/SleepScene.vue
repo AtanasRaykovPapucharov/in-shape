@@ -1,34 +1,16 @@
 <template>
   <div class="dream">
-    <AppPicture :src="worldUrl('moon')" class="moon" />
-    <div class="rest">
-      <View3D :options="sleeper" live class="bed"
-        ><svg viewBox="-150 -90 300 130"><FigureParts :pose="P.savasana" /></svg
-      ></View3D>
-      <!-- moved by the graphics card alone, so it never stutters -->
-      <b v-for="i in 3" :key="i" class="z" :style="{ animationDelay: `${(i - 4) * 2}s` }">z</b>
-    </div>
+    <WorldStars id="sleep" :source="source" :still="P.savasana" />
+    <!-- moved by the graphics card alone, so it never stutters -->
+    <b v-for="i in 3" :key="i" class="z" :style="{ animationDelay: `${(i - 4) * 2}s` }">z</b>
   </div>
 </template>
 
 <script setup>
-import AppPicture from './AppPicture.vue'
-import { computed } from 'vue'
-import FigureParts from './FigureParts.vue'
-import View3D from './View3D.vue'
-import { useLook3d } from '@/composables/use3d'
+import WorldStars from './WorldStars.vue'
 import P from '@/figure/poses'
-import { worldUrl } from '@/data/worlds'
 
-const look = useLook3d()
-const sleeper = computed(() => ({
-  kind: 'person',
-  look: look.value,
-  source: (t) => ({ pose: { id: 'asleep' }, breath: 0.5 + 0.5 * Math.sin(t * 0.9) }),
-  bed: true,
-  mat: false,
-  pad: 1.02,
-}))
+const source = (t) => ({ pose: { id: 'asleep' }, breath: 0.5 + 0.5 * Math.sin(t * 0.9) })
 </script>
 
 <style scoped>
@@ -36,36 +18,11 @@ const sleeper = computed(() => ({
   position: absolute;
   inset: 0;
 }
-.moon {
-  position: absolute;
-  left: 50%;
-  top: 14%;
-  width: min(46cqw, 26svh);
-  aspect-ratio: 1;
-  translate: -50% 0;
-  overflow: visible;
-  filter: drop-shadow(0 0 34px rgb(255 214 140 / 0.5));
-}
-.rest {
-  position: absolute;
-  left: 50%;
-  bottom: 2%;
-  width: min(92cqw, 520px);
-  translate: -50% 0;
-  animation: float 8s ease-in-out infinite alternate;
-}
-svg {
-  display: block;
-  width: 100%;
-}
-.bed {
-  height: auto;
-  aspect-ratio: 1.9;
-}
 .z {
   position: absolute;
-  left: 21%;
-  bottom: 48%;
+  /* over the head, whatever the shape of the screen */
+  left: calc(50% - 0.38 * min(100cqw, 78svh));
+  bottom: 44%;
   color: #fff;
   font-family: var(--display);
   font-weight: 800;
@@ -76,14 +33,6 @@ svg {
   animation:
     rise 6s linear infinite,
     sway 1.8s ease-in-out infinite alternate;
-}
-@keyframes float {
-  from {
-    transform: translateY(6px);
-  }
-  to {
-    transform: translateY(-6px);
-  }
 }
 @keyframes rise {
   0% {
@@ -110,7 +59,6 @@ svg {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rest,
   .z {
     animation: none;
   }

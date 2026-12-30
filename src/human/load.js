@@ -59,6 +59,15 @@ function geometry(bytes, p) {
   g.setAttribute('skinIndex', new Uint8BufferAttribute(column(bytes, p.si, Uint8Array), 4))
   g.setAttribute('skinWeight', new BufferAttribute(column(bytes, p.sw, Uint8Array), 4, true))
   if (p.hem) g.setAttribute('hem', new BufferAttribute(column(bytes, p.hem, Uint8Array), 1, true))
+  if (p.lid) {
+    // closed eyes, as the way every point of the lids has to go
+    const on = column(bytes, p.lid.at, Uint16Array)
+    const way = column(bytes, p.lid.d, Float32Array, (v) => (v > 32767 ? v - 65536 : v) * p.lid.sc)
+    const full = new Float32Array(p.pos[1] * 3)
+    on.forEach((i, k) => full.set(way.subarray(k * 3, k * 3 + 3), i * 3))
+    g.morphAttributes.position = [new Float32BufferAttribute(full, 3)]
+    g.morphTargetsRelative = true
+  }
   g.setIndex(new BufferAttribute(column(bytes, p.idx, Uint16Array), 1))
   return g
 }

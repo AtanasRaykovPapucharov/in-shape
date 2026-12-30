@@ -12,7 +12,6 @@ export const SOURCES = [
   { id: 'cdc', url: 'https://www.cdc.gov/Sleep/about_sleep/Sleep_hygiene.html' },
   { id: 'nhlbi', url: 'https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep' },
   { id: 'brain', url: 'https://www.psychologicalscience.org/publications/brain-training.html' },
-  { id: 'nightPhoto', url: 'https://unsplash.com/photos/Wwg1TzCuV9E' },
   { id: 'moonPhoto', url: 'https://unsplash.com/photos/9T-ECH-1Tj0' },
   { id: 'relax', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7853203' },
   { id: 'supertonic', url: 'https://github.com/supertone-inc/supertonic' },

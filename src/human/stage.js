@@ -1,7 +1,9 @@
 import P from '@/figure/poses'
 import { POSES } from './poses'
 import { Vector3 } from 'three'
-import { blend, jointsOf, mirrored, solve } from './solver'
+import { routeOf } from '@/figure/routes'
+import { jointsOf, mirrored, solve } from './solver'
+import { alive, between, inert, settle, stateOf } from './travel'
 import { makeStudio } from './studio'
 import { makePerson } from './person'
 
@@ -48,6 +50,11 @@ const BUST = [
   ['RightArm', 0.02],
 ]
 const BED = [-0.92, 0.95].flatMap((x) => [-0.2, 0.36].map((y) => [new Vector3(x, y, 0.14), 0.06]))
+/** Room for the whole scene of a world, so that the camera does not jump with every pose. */
+const FRAME = {
+  body: [-0.76, 0.76].flatMap((x) => [0.03, 1.12].map((y) => [new Vector3(x, y, 0.37), 0.06])),
+  sleep: [-0.74, 0.78].flatMap((x) => [-0.14, 1.3].map((y) => [new Vector3(x, y, 0), 0.05])),
+}
 /** The best side of a pose: [around, above] in degrees. The rest are seen from the right side. */
 const FRONT = [20, 7]
 const SIDE = [-64, 9]
@@ -61,38 +68,79 @@ const VIEW = {
   seatedTwist: [-38, 10],
   walkA: [-52, 7],
 }
+const ON_ONE_LEG = /^(tree|birdDog)/
 const angleOf = (id) => VIEW[id.replace(/2$/, '')] ?? (P[id]?.front ? FRONT : SIDE)
 /** Wide poses are done along the mat. */
-const ACROSS = /^(warrior|triangle)/
+const ACROSS = /^(warrior|triangle|wide)/
+/** Poses for resting and going inwards are done with closed eyes. */
+const EYES_SHUT = /^(savasana|asleep|meditate|hero$|legsUp|heroRecline)/
+/** Seconds between two blinks, a little different every time. */
+function blink(t) {
+  const beat = 3.7
+  const n = Math.floor(t / beat)
+  const at = (0.2 + 0.6 * Math.abs((Math.sin(n * 12.9898) * 43758.5453) % 1)) * beat
+  const x = Math.abs(t - n * beat - at) / 0.11
+  return x < 1 ? 1 - x * x : 0
+}
 
 const solved = {}
-/** A pose of the flat figure, solved for this person. Mixed poses are mixed again in space. */
-function poseOf(pose, person) {
-  if (pose.mix) {
-    const [a, b, k] = pose.mix
-    const A = poseOf(a, person)
-    const B = poseOf(b, person)
-    return {
-      p: blend(A.p, B.p, k, person.rest),
-      leaves: [...A.leaves, ...B.leaves],
-      to: k < 0.5 ? A.to : B.to,
-    }
-  }
+/** A still pose, laid on the floor for this person. */
+function placeOf(id, person) {
   const store = (solved[person.body] ??= {})
-  if (!store[pose.id]) {
-    const twin = pose.id.endsWith('2') && !POSES[pose.id]
-    const p = solve(POSES[twin ? pose.id.slice(0, -1) : pose.id] ?? POSES.mountain, person.rest)
-    const own = twin ? mirrored(p) : p
-    const at = jointsOf(own, person.rest)
-    store[pose.id] = {
-      p: own,
+  if (!store[id]) {
+    const twin = id.endsWith('2') && !POSES[id]
+    const spec = POSES[twin ? id.slice(0, -1) : id] ?? POSES.mountain
+    const p = solve(spec, person.rest)
+    const state = settle(twin ? mirrored(p) : p, person.rest, person.probes, spec)
+    const at = jointsOf(state, person.rest)
+    store[id] = {
+      id,
+      state,
       points: Object.entries(BODY).map(([n, r]) => [at[n], r]),
       bust: BUST.map(([n, r]) => [at[n], r]),
-      id: pose.id,
     }
   }
-  const s = store[pose.id]
-  return { p: s.p, leaves: [s], to: s }
+  return store[id]
+}
+
+const paths = new WeakMap()
+/** A moving pose keeps the way it goes, so that it is looked up once and not in every frame. */
+function pathOf(way, person) {
+  let own = paths.get(way)
+  if (!own) paths.set(way, (own = {}))
+  if (!own[person.body]) {
+    const from = poseOf(way.from, person)
+    if (!from.state.ends) from.state = stateOf(from.state, person.rest)
+    const route = routeOf(from.to.id, way.to.id)
+    const places = route.stops.slice(1).map((id) => placeOf(id, person))
+    own[person.body] = {
+      states: [from.state, ...places.map((x) => x.state)],
+      places: [from.to, ...places],
+      at: route.at,
+    }
+  }
+  return own[person.body]
+}
+
+/** The solved state of a pose, still or on its way: `{ state, leaves, to }`. */
+function poseOf(pose, person) {
+  if (!pose.way) {
+    const s = placeOf(pose.id, person)
+    return { state: s.state, leaves: [s], to: s }
+  }
+  const { k } = pose.way
+  const { states, places, at } = pathOf(pose.way.path, person)
+  const u = k * at[at.length - 1]
+  let i = 0
+  while (i < at.length - 2 && u > at[i + 1]) i++
+  const near = u - at[i] < at[i + 1] - u ? i : i + 1
+  return {
+    state: between(states, at, u, person.rest, person.probes),
+    leaves: [places[i], places[i + 1]],
+    to: places[near],
+    // the side it is seen from belongs to where the movement starts and where it ends
+    view: places[k < 0.5 ? 0 : places.length - 1],
+  }
 }
 
 async function open() {
@@ -157,17 +205,36 @@ const KINDS = {
         }
         const { pose, breath = 0 } = v.opts.source(t)
         const s = poseOf(pose, person)
-        person.pose(s.p, breath)
+        const view = s.view ?? s.to
+        const shut = EYES_SHUT.test(s.to.id) ? 1 : 0
+        v.shut =
+          v.live && v.shut !== undefined ? v.shut + (shut - v.shut) * (1 - Math.exp(-dt * 4)) : shut
+        let body = s.state
+        if (v.live) {
+          const wobble = ON_ONE_LEG.test(s.to.id) ? 2 : 1
+          body = v.body = inert(v.body, alive(body, person.rest, t, breath, wobble), dt)
+        }
+        person.pose(body, breath, v.live ? Math.max(v.shut, blink(t)) : v.shut)
         show(person.group, bed)
         const floor = v.opts.mat !== false && !bed
-        studio.mat.visible = floor
-        studio.mat.rotation.y = ACROSS.test(s.to.id) ? Math.PI / 2 : 0
+        // for wide poses the mat lies across; it is changed out of sight, not turned under the feet
+        const across = ACROSS.test(s.to.id)
+        v.mat ??= { across, k: 1 }
+        if (!v.live) v.mat = { across, k: 1 }
+        else if (v.mat.across !== across) {
+          v.mat.k -= dt * 5
+          if (v.mat.k <= 0) v.mat = { across, k: 0 }
+        } else v.mat.k = Math.min(1, v.mat.k + dt * 5)
+        studio.mat.visible = floor && v.mat.k > 0
+        studio.mat.material.opacity = v.mat.k
+        studio.mat.rotation.y = v.mat.across ? Math.PI / 2 : 0
+        studio.mat.position.z = v.mat.across ? 0.37 : 0
         studio.mat.material.color.set(v.opts.matColor ?? '#5b7f8c')
         studio.ground.visible = !bed
-        if (bed) return { points: BED, angle: v.opts.angle ?? angleOf(s.to.id), dt }
+        if (bed) return { points: BED, angle: v.opts.angle ?? angleOf(view.id), dt }
         return {
           points: s.leaves.flatMap((l) => (v.opts.focus === 'bust' ? l.bust : l.points)),
-          angle: v.opts.angle ?? angleOf(s.to.id),
+          angle: v.opts.angle ?? angleOf(view.id),
           dt,
         }
       },
@@ -218,23 +285,60 @@ const KINDS = {
       },
     }
   },
+  /** A figure of stars: still in „mind“, alive in the light of the other worlds. */
   async stars(v) {
     const person = await personFor(v.opts.look.body)
-    const { starsFrom } = await import('./stars')
-    const s = poseOf(P.meditate, person)
-    person.pose(s.p, 0)
-    const cloud = starsFrom(person)
+    const { starsFrom, makeSky } = await import('./stars')
+    const cloud = await extra(`stars-${person.body}`, () => starsFrom(person))
+    const u = cloud.material.uniforms
+    const world = v.opts.world ?? 'mind'
+    const sky = world === 'mind' ? null : await extra(`sky-${world}`, () => makeSky(world))
+    const calm = poseOf(P.meditate, person)
+    const centre = new Vector3()
+    // raised hands need room above the head, more for a taller body
+    const reach = new Vector3(0, person.rest.at.Head.y + 0.62, 0.37)
+    const room = world === 'body' ? [...FRAME.body, [reach, 0.02]] : FRAME[world]
     return {
       draw(t, dt) {
-        show(cloud)
-        const u = cloud.material.uniforms
-        u.time.value = t
-        u.breath.value = 0.5 + 0.5 * Math.sin(t * 0.9)
-        u.scale.value = (v.h / 2 / Math.tan((studio.camera.fov * Math.PI) / 360)) * 1
+        show(cloud, sky?.group)
         studio.mat.visible = studio.ground.visible = false
-        return { points: s.leaves[0].points, angle: [Math.sin(t * 0.25) * 16, 6], dt }
+        u.time.value = t
+        u.scale.value = v.h / 2 / Math.tan((studio.camera.fov * Math.PI) / 360)
+        if (!sky) {
+          person.pose(calm.state, 0)
+          cloud.follow()
+          u.tint.value.setRGB(0.62, 0.74, 1)
+          u.warmth.value.setRGB(1, 0.86, 0.56)
+          u.breath.value = 0.5 + 0.5 * Math.sin(t * 0.9)
+          return { points: calm.leaves[0].points, angle: [Math.sin(t * 0.25) * 16, 6], dt }
+        }
+        const { pose, breath = 0 } = v.opts.source(t)
+        const s = poseOf(pose, person)
+        const body = v.live ? inert(v.body, alive(s.state, person.rest, t, breath), dt) : s.state
+        v.body = body
+        person.pose(body, breath, 1)
+        cloud.follow()
+        u.breath.value = 0
+        const [light, spark] = v.opts.light
+        // the sleeper lies in the silver light of a golden moon
+        const [skin, dust] = world === 'sleep' ? [spark, light] : [light, spark]
+        u.tint.value.setRGB(...skin)
+        u.warmth.value.setRGB(...dust)
+        sky.tint.value.setRGB(...light)
+        sky.warmth.value.setRGB(...spark)
+        sky.scale.value = u.scale.value
+        // the light opens around the chest, wherever the body is
+        const chest = jointsOf(s.state, person.rest).Spine2
+        const to = world === 'body' ? centre.set(0, 0, 0.37) : chest
+        v.centre = v.centre ? v.centre.lerp(to, 1 - Math.exp(-dt * 3)) : to.clone()
+        if (world === 'body') sky.group.position.copy(v.centre)
+        sky.update(t, breath, v.centre)
+        return {
+          points: room ?? s.leaves.flatMap((l) => l.points),
+          angle: [Math.sin(t * 0.2) * 14 + (world === 'sleep' ? 3 : 0), world === 'sleep' ? 9 : 5],
+          dt,
+        }
       },
-      close: () => cloud.geometry.dispose(),
     }
   },
 }
@@ -252,7 +356,8 @@ function paint(v, now) {
   }
   v.w = w
   v.h = h
-  const t = (now - v.start) / 1000
+  // the clock of the first frame can be a hair older than the start of the view
+  const t = Math.max(0, now - v.start) / 1000
   const dt = Math.min(0.1, (now - (v.before || now)) / 1000)
   v.before = now
   const { points, angle } = v.kind.draw(t, dt)

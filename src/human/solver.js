@@ -21,7 +21,7 @@ const basis = (d, n) => {
   Z.crossVectors(X, Y)
   return new Quaternion().setFromRotationMatrix(m4.makeBasis(X, Y, Z))
 }
-const align = (a, n, b, m) => basis(b, m).multiply(basis(a, n).invert())
+export const align = (a, n, b, m) => basis(b, m).multiply(basis(a, n).invert())
 
 export function makeRest(bones) {
   const at = {}
@@ -72,7 +72,7 @@ export function makeRest(bones) {
 }
 
 /** Where the middle joint goes, for a target `t`, two lengths and a hint `pole`. */
-function twoBone(from, t, l1, l2, pole) {
+export function twoBone(from, t, l1, l2, pole) {
   const d = t.clone().sub(from)
   const len = Math.min(d.length(), (l1 + l2) * 0.9995)
   d.normalize()
@@ -271,6 +271,11 @@ export function solve(spec, rest) {
     if (g.a && !g.free)
       pins[`l${s}`] = { t: at[`${side}Foot`].clone(), q: W[`${side}Foot`], pole: kp }
   }
+  // where on the mat the pose is done, so that hands and feet stay put from one pose to the next
+  if (spec.z) {
+    at.Hips.z += spec.z
+    for (const id in pins) pins[id].t.z += spec.z
+  }
   return { hips: at.Hips, ...toLocal(W, local, rest), pins }
 }
 
@@ -283,60 +288,6 @@ function toLocal(W, local, rest) {
         b.parent < 0 ? W[b.name] : W[rest.bones[b.parent].name].clone().invert().multiply(W[b.name])
   }
   return { q }
-}
-
-/** Between two solved poses. Hands and feet that stay on the floor in both keep their place. */
-export function blend(A, B, k, rest) {
-  if (k <= 0) return A
-  if (k >= 1) return B
-  const q = {}
-  for (const n in A.q) q[n] = A.q[n].clone().slerp(B.q[n], k)
-  const hips = A.hips.clone().lerp(B.hips, k)
-  const out = { hips, q, pins: {} }
-  const both = Object.keys(A.pins).filter((p) => B.pins[p])
-  if (!both.length) return out
-  const W = {}
-  const at = {}
-  for (const b of rest.bones) {
-    if (b.parent < 0) {
-      W[b.name] = q[b.name].clone()
-      at[b.name] = hips.clone()
-      continue
-    }
-    const p = rest.bones[b.parent].name
-    if (!W[p]) continue
-    W[b.name] = W[p].clone().multiply(q[b.name])
-    at[b.name] = rest.at[b.name].clone().sub(rest.at[p]).applyQuaternion(W[p]).add(at[p])
-  }
-  for (const pin of both) {
-    const l = rest.limb[pin[1]]
-    const arm = pin[0] === 'a'
-    const [j0, j1, j2, j3] = arm
-      ? ['Shoulder', 'Arm', 'ForeArm', 'Hand']
-      : ['', 'UpLeg', 'Leg', 'Foot']
-    const parent = j0 ? l.side + j0 : 'Hips'
-    const [a, b, c] = [j1, j2, j3].map((j) => l.side + j)
-    const pa = A.pins[pin]
-    const pb = B.pins[pin]
-    const t = pa.t.clone().lerp(pb.t, k)
-    // a foot that travels is lifted a little
-    if (!arm) t.y += Math.min(0.09, pa.t.distanceTo(pb.t) * 0.25) * Math.sin(Math.PI * k)
-    const pole = pa.pole.clone().lerp(pb.pole, k)
-    const [r1, r2, rn, l1, l2] = arm
-      ? [l.u, l.f, l.un, l.lu, l.lf]
-      : [l.th, l.sh, l.thn, l.lt, l.ls]
-    const [up, low] = twoBone(at[a], t, l1, l2, pole)
-    const n = new Vector3().crossVectors(up, low)
-    if (n.length() < 0.06) n.crossVectors(up, pole.clone().negate())
-    n.normalize()
-    const w1 = align(r1, rn, up, n)
-    const w2 = align(r2, rn, low, n)
-    q[a] = W[parent].clone().invert().multiply(w1)
-    q[b] = w1.clone().invert().multiply(w2)
-    q[c] = w2.clone().invert().multiply(pa.q.clone().slerp(pb.q, k))
-    out.pins[pin] = { t, q: pa.q.clone().slerp(pb.q, k), pole }
-  }
-  return out
 }
 
 /** The same pose seen in a mirror: left becomes right. */
