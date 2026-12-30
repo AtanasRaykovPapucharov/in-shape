@@ -28,6 +28,13 @@ meditate meditateNose .9 | meditate meditateBelly .8
 rollBack bridgeDown 1 | bridgeDown bridge 1.2 | bridgeDown savasana 1 | bridgeDown kneesIn .8 | bridgeDown tense .9
 savasana tense .8 | savasana fish 1.1 | kneesIn legsUp .9 | legsUp halfShoulder 1.2 | halfShoulder shoulderStand 1
 shoulderStand plough 1.2 | halfShoulder plough 1.2
+meditate rays .9 | rays raysUp .8 | rays raysLow 1 | raysUp raysLow 1.4 | meditate raysLow .8 | meditate elbowTwist .9
+meditate push .8 | push push2 .7 | meditate wingsIn .8 | wingsIn wingsOut .7 | wingsIn elbowTwist .7
+meditate heartHands 1 | heartHands browHands .9 | meditate browHands 1 | meditate neckTurn .8 | neckTurn neckTurn2 1
+elbowTwist elbowTwist2 1 | meditateBelly laughA .6 | meditateBelly laughB .5 | laughA laughB .4
+meditate butterflyDown 1 | butterflyDown butterflyUp .7
+hero flexF .6 | hero flexB .6 | flexF flexB .8 | hero satA 1 | satA satB .4 | hero heroClasp 1 | heroClasp yogaMudra 1.4
+kneesIn kneesHug .9 | seatedKnees rockUp .9 | rockUp kneesHug .8 | kneesHug rockBack .8
 `
 
 const twin = (id) => (id.endsWith('2') ? id.slice(0, -1) : `${id}2`)
@@ -46,6 +53,9 @@ const SIDED = new Set([
   'halfKneel',
   'cobraLook',
   'walkA',
+  'elbowTwist',
+  'push',
+  'neckTurn',
 ])
 const map = {}
 const join = (a, b, secs) => {
@@ -61,6 +71,10 @@ for (const line of LINES.trim().split(/[|\n]/)) {
 }
 join('walkA', 'walkA2', 1)
 join('sideBend', 'armsUpFront', 1)
+for (let i = 0; i < 8; i++) {
+  join(`grind${i}`, `grind${(i + 1) % 8}`, 0.5)
+  join('meditate', `grind${i}`, 0.6)
+}
 
 const known = {}
 /** The way from `a` to `b`: `{ stops: [a, …, b], at: [0, …, secs], secs }`. */

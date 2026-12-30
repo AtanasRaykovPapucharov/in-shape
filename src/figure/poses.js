@@ -196,6 +196,55 @@ const P = {
 }
 P.walkA2 = P.walkB = mirror(P.walkA)
 
+// ---- for the kriyas: sitting cross-legged, on the heels and lying with the knees hugged
+const SIT = { front: 1, legN: [4, -170, 180], legF: [176, -10, 0] }
+/** Both arms alike, written for the right of the picture. */
+const both = (a) => ({ armN: a, armF: a.map((v) => 180 - v) })
+const ON_KNEES = both([-68, -40, -10])
+const UP = [90, 90, 90]
+Object.assign(P, {
+  rays: pose({ ...SIT, t: UP, ...both([52, 52, 60]) }),
+  raysUp: pose({ ...SIT, t: UP, ...both([72, 112, 100]) }),
+  raysLow: pose({ ...SIT, t: UP, ...both([-28, -34, -30]) }),
+  elbowTwist: pose({ ...SIT, look: 1, t: [90, 88, 88], ...both([2, 168, 160]) }),
+  push: pose({ ...SIT, look: 1, t: [90, 88, 88], armN: [58, 60, 60], armF: [-112, 84, 84] }),
+  wingsIn: pose({ ...SIT, t: UP, ...both([0, 162, 150]) }),
+  wingsOut: pose({ ...SIT, t: UP, ...both([0, 0, 0]) }),
+  heartHands: pose({ ...SIT, t: UP, ...both([-62, 142, 150]) }),
+  browHands: pose({ ...SIT, t: UP, ...both([28, 132, 140]) }),
+  neckTurn: pose({ ...SIT, look: 1, t: UP, ...ON_KNEES }),
+  laughA: pose({ ...SIT, t: [92, 95, 100], armN: [-74, 168, 180], armF: [-106, 12, 0] }),
+  laughB: pose({ ...SIT, t: [89, 87, 84], armN: [-74, 168, 180], armF: [-106, 12, 0] }),
+  butterflyDown: pose({
+    ...SIT,
+    t: UP,
+    ...both([-64, -122, -120]),
+    legN: [6, -176, -150],
+    legF: [174, -4, -30],
+  }),
+  butterflyUp: pose({
+    ...SIT,
+    t: UP,
+    ...both([-64, -122, -120]),
+    legN: [46, -134, -110],
+    legF: [134, -46, -70],
+  }),
+  flexF: pose({ t: [74, 106, 94], arm: [-78, -30, 0], leg: [-10, 180, 180] }),
+  flexB: pose({ t: [112, 74, 78], arm: [-60, -34, 0], leg: [-10, 180, 180] }),
+  satA: pose({ t: [91, 90, 90], arm: [90, 90], leg: [-10, 180, 180] }),
+  satB: pose({ t: [95, 87, 90], arm: [90, 90], leg: [-10, 180, 180] }),
+  yogaMudra: pose({ t: [16, -14, -24], arm: [128, 122], leg: [-12, 180, 180] }),
+  kneesHug: pose({ t: [180, 164, 138], arm: [30, 22, 0], leg: [126, -6, 30] }),
+  rockUp: pose({ t: [130, 114, 88], arm: [-20, -28, -50], leg: [76, -56, -20] }),
+  rockBack: pose({ t: [218, 202, 176], arm: [68, 60, 38], leg: [164, 32, 68] }),
+})
+/** One round of the hips over the floor in eight places. */
+export const GRIND = Array.from({ length: 8 }, (_, i) => `grind${i}`)
+GRIND.forEach((name, i) => {
+  const side = Math.sin((i * Math.PI) / 4)
+  P[name] = pose({ ...SIT, t: [90 - 13 * side, 90 - 9 * side, 90 + 4 * side], ...ON_KNEES })
+})
+
 for (const name of [
   'sideBend',
   'standTwist',
@@ -207,6 +256,9 @@ for (const name of [
   'birdDog',
   'lungeLow',
   'seatedTwist',
+  'elbowTwist',
+  'push',
+  'neckTurn',
 ]) {
   P[`${name}2`] = mirror(P[name])
 }

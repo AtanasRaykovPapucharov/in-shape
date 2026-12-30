@@ -6,6 +6,9 @@
  * avoid  : health flags that make us swap it
  * alt    : gentler replacements, tried in order
  * book   : part of the routine described in Vasil Tosev's book
+ * say    : a word for every frame: the breath or the mantra that goes with the movement
+ * breath : seconds for one breath, when it is not the calm one
+ * rhythm : 'round' never stops between the frames, 'swing' goes there and back like a pendulum
  */
 export const CATEGORIES = [
   'warm',
@@ -282,6 +285,95 @@ export const EXERCISES = {
   savasana: { cat: 'relax', kind: 'relax', frames: ['savasana'], book: true },
 }
 
+/**
+ * Movements of the kriyas (src/data/kriyas.js). Kept apart from the catalogue above, because the
+ * 40-day plan does not teach them: they are open from the first day.
+ */
+const BREATH = ['inhale', 'exhale']
+const SAT_NAM = ['sat', 'nam']
+export const KRIYA_MOVES = {
+  kneesHug: { kind: 'hold', frames: ['kneesHug'], avoid: ['preg'], alt: ['grind'] },
+  rocks: {
+    kind: 'move',
+    frames: ['rockUp', 'kneesHug', 'rockBack'],
+    beat: 1.5,
+    rhythm: 'swing',
+    avoid: ['preg', 'back', 'neck', 'bp'],
+    alt: ['grind'],
+  },
+  fireRays: {
+    kind: 'hold',
+    frames: ['rays'],
+    max: 60,
+    breath: 0.9,
+    avoid: ['bp', 'preg', 'epi'],
+    alt: ['rays'],
+  },
+  rays: { kind: 'hold', frames: ['rays'] },
+  sweep: { kind: 'move', frames: ['raysUp', 'raysLow'], beat: 4, say: BREATH },
+  flex: {
+    kind: 'move',
+    frames: ['flexF', 'flexB'],
+    beat: 1.7,
+    say: BREATH,
+    avoid: ['knee', 'back'],
+    alt: ['grind'],
+  },
+  grind: {
+    kind: 'move',
+    frames: Array.from({ length: 8 }, (_, i) => `grind${i}`),
+    beat: 0.6,
+    rhythm: 'round',
+  },
+  elbowTwist: {
+    kind: 'move',
+    frames: ['elbowTwist', 'elbowTwist2'],
+    beat: 1.8,
+    say: BREATH,
+    avoid: ['preg', 'back'],
+    alt: ['wings'],
+  },
+  shrugs: { kind: 'move', frames: ['shrug', 'meditate'], beat: 1.5, say: BREATH },
+  neckTurn: {
+    kind: 'move',
+    frames: ['neckTurn', 'neckTurn2'],
+    beat: 3.6,
+    say: BREATH,
+    avoid: ['neck'],
+    alt: ['shrugs'],
+  },
+  push: { kind: 'move', frames: ['push', 'push2'], beat: 1.1 },
+  wings: { kind: 'move', frames: ['wingsIn', 'wingsOut'], beat: 1.4, say: BREATH },
+  butterfly: {
+    kind: 'move',
+    frames: ['butterflyUp', 'butterflyDown'],
+    beat: 1.2,
+    avoid: ['knee'],
+    alt: ['grind'],
+  },
+  laugh: { kind: 'move', frames: ['laughA', 'laughB'], beat: 0.7 },
+  heartHands: { kind: 'hold', frames: ['heartHands'] },
+  browHands: { kind: 'hold', frames: ['browHands'] },
+  yogaMudra: {
+    kind: 'hold',
+    frames: ['yogaMudra'],
+    avoid: ['knee', 'bp', 'preg'],
+    alt: ['heartHands'],
+  },
+  satKriya: {
+    kind: 'move',
+    frames: ['satB', 'satA'],
+    beat: 0.8,
+    say: SAT_NAM,
+    avoid: ['bp', 'preg', 'knee'],
+    alt: ['satNam'],
+  },
+  satNam: { kind: 'move', frames: ['meditate', 'meditate'], beat: 4, say: SAT_NAM },
+}
+for (const m of Object.values(KRIYA_MOVES)) m.cat = 'kriya'
+/** Everything that can be shown and done, from both lists. */
+export const MOVES = { ...EXERCISES, ...KRIYA_MOVES }
+
 /** Breathing techniques: `phases` run in a loop. `side` marks the open nostril. */
 export const BREATHS = {
   belly: {
@@ -361,10 +453,10 @@ export const BREATHS = {
       ['out', 1],
     ],
     max: 60,
-    avoid: ['bp', 'preg', 'back'],
+    avoid: ['bp', 'preg', 'back', 'epi'],
     alt: 'full',
     book: true,
   },
 }
 
-export const CONDITIONS = ['bp', 'neck', 'back', 'knee', 'wrist', 'preg']
+export const CONDITIONS = ['bp', 'neck', 'back', 'knee', 'wrist', 'preg', 'epi']

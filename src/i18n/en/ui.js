@@ -89,6 +89,8 @@ export default {
     toTrail: 'To the trail',
   },
   player: {
+    sat: 'Sat',
+    nam: 'Nam',
     getReady: 'Get ready',
     next: 'Next',
     side1: 'First side',
@@ -158,6 +160,7 @@ export default {
       balance: 'Balance',
       inversion: 'Upside down',
       relax: 'Relaxation',
+      kriya: 'Kriyas',
     },
     how: 'How to do it',
     good: 'Why it helps',
@@ -167,6 +170,28 @@ export default {
     practice: 'Practise now',
     avoid: 'Given your profile, it is better to skip this one.',
     locked: 'You will learn it on day {n}',
+  },
+  kriya: {
+    title: 'Kriyas',
+    one: 'Kriya',
+    intro:
+      'A kriya is Kundalini yoga as a ready-made set: movement, breath and silence in a precise order. Pick one and stay with it.',
+    order: 'The order',
+    see: 'How to do it: {what}',
+    length: 'Length',
+    lengths: { short: 'Short', usual: 'Usual', long: 'Long' },
+    mala: '40 beads',
+    malaText:
+      'Every day with this kriya lights one bead. By tradition a kriya is kept for 40 days. A missed day puts nothing out.',
+    malaDone: 'The whole mala is lit. Keep going or choose another kriya.',
+    beads: '{n} of 40 days',
+    today: 'Today’s bead is lit.',
+    lit: 'Bead {n} of 40 is lit.',
+    start: 'Start the kriya',
+    finish: 'The kriya is complete',
+    tooShort: 'Do at least half of the kriya to light the bead.',
+    care: 'Breathe through your nose and never force a breath hold. If you feel dizzy, stop and breathe calmly. Never do it in water or while driving.',
+    from: 'After {what}. Shortened and softened for this app.',
   },
   breath: {
     title: 'Breath',
@@ -379,6 +404,7 @@ export default {
     knee: 'Knee pain',
     wrist: 'Wrist pain',
     preg: 'Pregnancy',
+    epi: 'Epilepsy',
   },
   welcome: {
     skipDots: 'Step {n} of {total}',
@@ -425,6 +451,9 @@ export default {
     book: 'About the book',
     bookText:
       'The poses, breathing techniques and their order follow Vasil Tosev’s practice. The descriptions are newly written and the figures were made for this app. The book’s advice on cleanses, fasting and stopping medication is left out on purpose. The sleep section starts from ideas in Kacper Postawski’s “Powerful Sleep”, checked against AASM, CDC and NHLBI. His advice to sleep 4 to 6 hours is not included.',
+    kriyas: 'About the kriyas',
+    kriyasText:
+      'The seven kriyas follow the order and idea of sets from a Kundalini yoga archive. The times are shorter, and the strong locks and long breath holds are left out. The descriptions are our own and do not repeat the healing claims of the originals. Chakras, aura and energy belong to the tradition and are not proven. In a study of 226 people with an anxiety disorder, Kundalini yoga helped more than stress education but less than cognitive behavioural therapy.',
     credits: 'Music, pictures and typeface',
     creditsText:
       'The music, games, mountain and movements of the figures were made for this app. The people and hands are built from the free MakeHuman models (CC0). The star figures in Body, Spirit, Mind and Sleep are drawn live. The moon in the sphere is a free photo from Unsplash. The shapes of the mudras, the sunrise, nebula, tree and geometry come from the selfpi project. The meanings of the mudras follow Akademi and Cyber Kerala; when to hold them is our own idea. The typeface is Sofia Sans, OFL licence.',

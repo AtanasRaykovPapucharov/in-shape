@@ -65,7 +65,7 @@ import { useSession } from '@/stores/session'
 import { useSkin } from '@/composables/useSkin'
 import { reducedMotion } from '@/composables/useClock'
 import { useLabels } from '@/composables/useLabels'
-import { EXERCISES } from '@/data/exercises'
+import { MOVES } from '@/data/exercises'
 import { FIRST_DAY, safeExercise } from '@/data/plan'
 import { keyPose, previewAt } from '@/figure/animate'
 import { unlockAudio } from '@/audio/engine'
@@ -79,13 +79,13 @@ const { skin } = useSkin()
 const { list } = useLabels()
 
 const id = computed(() => String(route.params.id))
-const e = computed(() => (Object.hasOwn(EXERCISES, id.value) ? EXERCISES[id.value] : null))
+const e = computed(() => (Object.hasOwn(MOVES, id.value) ? MOVES[id.value] : null))
 const scene = computed(() => skin.value.scene[2])
 const play = computed(() => {
   if (reducedMotion()) return () => ({ pose: keyPose(id.value) })
   return (t) => ({ pose: previewAt(id.value, t), breath: 0.5 + 0.5 * Math.sin(t) })
 })
-const open = computed(() => game.isOpen.exercise(id.value))
+const open = computed(() => e.value?.cat === 'kriya' || game.isOpen.exercise(id.value))
 const risky = computed(() => safeExercise(id.value, game.profile.conditions) !== id.value)
 
 function start() {

@@ -27,6 +27,7 @@ const PILLAR_OF_KIND = {
   free: 'body',
   exercise: 'body',
   breath: 'spirit',
+  kriya: 'spirit',
   mudra: 'mind',
   sleep: 'sleep',
 }
@@ -63,6 +64,7 @@ const defaults = () => ({
     ritual: { date: null, ids: [], paid: false },
   },
   memory: { best: 0, date: null },
+  kriyas: {}, // kriya id -> { days, last }: one bead for every day it was done
   mind: {}, // game id -> { plays, level, best, last, paid }
   mindTests: [], // { date, kind, secs, total, areas }
 })
@@ -143,6 +145,8 @@ export const useGame = defineStore('game', {
         tests: s.tests.length,
         minutes: s.totals.secs / 60,
         mindTests: s.mindTests.length,
+        kriyas: Object.keys(s.kriyas).length,
+        beads: Math.max(0, ...Object.values(s.kriyas).map((k) => k.days)),
         areas: new Set([...Object.keys(s.mind).map(areaOf), ...(s.memory.best ? ['memory'] : [])])
           .size,
       }
@@ -192,7 +196,10 @@ export const useGame = defineStore('game', {
     },
 
     /** Records a finished session and returns everything worth celebrating. */
-    finishSession({ kind, day = null, secs, breathSecs = 0, sunRounds = 0 }, now = new Date()) {
+    finishSession(
+      { kind, day = null, kriya = null, secs, breathSecs = 0, sunRounds = 0 },
+      now = new Date(),
+    ) {
       this.today = isoDate(now)
       const rankBefore = this.rank
       const minutes = Math.max(1, Math.round(secs / 60))
@@ -206,6 +213,10 @@ export const useGame = defineStore('game', {
           : XP.replay
       }
       if (firstTime) this.days = { ...this.days, [day]: { date: this.today, secs, mood: null } }
+
+      const old = this.kriyas[kriya] ?? { days: 0, last: null }
+      const lit = Boolean(kriya) && old.last !== this.today
+      if (lit) this.kriyas = { ...this.kriyas, [kriya]: { days: old.days + 1, last: this.today } }
 
       this.totals.secs += secs
       this.totals.breath += breathSecs
@@ -228,6 +239,7 @@ export const useGame = defineStore('game', {
         xp,
         minutes,
         firstTime,
+        lit,
         climbed: this.altitude - before,
         shieldEarned: earned,
         shieldUsed: used,

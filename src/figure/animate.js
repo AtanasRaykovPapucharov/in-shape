@@ -1,7 +1,7 @@
 import P, { SUN } from './poses.js'
 import { mix } from './skeleton.js'
 import { routeOf } from './routes.js'
-import { BREATHS, EXERCISES } from '../data/exercises.js'
+import { BREATHS, MOVES } from '../data/exercises.js'
 
 export const ease = (t) => {
   const k = Math.max(0, Math.min(1, t))
@@ -66,6 +66,39 @@ function cycleFrames(frames, beat, t, side) {
   return travel(a, b, t % beat, secs)
 }
 
+/** The movement of an exercise with several frames, `t` seconds after its start. */
+function moveAt(e, time, side, secs = Infinity) {
+  const at = (i) => named(e.frames[i], side)
+  // circles turn the other way in the second half
+  const t = e.rhythm === 'round' && time > secs / 2 ? secs - time : time
+  if (e.rhythm === 'round') {
+    const i = Math.floor(t / e.beat)
+    const n = e.frames.length
+    return mix(at(i % n), at((i + 1) % n), t / e.beat - i)
+  }
+  if (e.rhythm === 'swing') {
+    // sets off from the first frame and comes back to it, fastest in the middle
+    const x = ((e.frames.length - 1) * (1 - Math.cos((Math.PI * t) / e.beat))) / 2
+    const i = Math.min(e.frames.length - 2, Math.floor(x))
+    return mix(at(i), at(i + 1), x - i)
+  }
+  return cycleFrames(e.frames, e.beat, t, side)
+}
+/** The word that goes with the movement right now: { word, beat } or null. */
+export function wordAt(id, t) {
+  const { say, beat } = MOVES[id]
+  if (!say) return null
+  const n = Math.floor(t / beat)
+  return { word: say[n % say.length], beat, n }
+}
+/** Lungs that follow the words of a movement; without words the breath is slow and even. */
+function lungsAt(id, t) {
+  const w = wordAt(id, t)
+  if (!w || w.beat < 1.2) return 0.5 - 0.5 * Math.cos((t * 2 * Math.PI) / (MOVES[id].breath ?? 6))
+  const k = ease((t % w.beat) / w.beat)
+  return w.word === 'inhale' || w.word === 'sat' ? k : 1 - k
+}
+
 export function sunAt(t, round = 1) {
   const i = Math.min(SUN.length - 1, Math.floor(t / SUN_BEAT))
   const swap = round % 2 === 0
@@ -89,10 +122,10 @@ export function poseAt(step, t) {
     }
     return { pose: P[b.pose], breath: at.level }
   }
-  const e = EXERCISES[step.id]
-  const breath = 0.5 - 0.5 * Math.cos((t * 2 * Math.PI) / 6)
+  const e = MOVES[step.id]
+  const breath = lungsAt(step.id, t)
   if (step.type === 'flow') return { pose: sunAt(t, step.round).pose, breath }
-  if (step.type === 'move') return { pose: cycleFrames(e.frames, e.beat, t, step.side), breath }
+  if (step.type === 'move') return { pose: moveAt(e, t, step.side, step.secs), breath }
   const last = e.frames.length - 1
   if (last > 0 && t < e.beat) {
     return {
@@ -122,18 +155,24 @@ const STARTS = {
   shoulderStand: 'halfShoulder',
   plough: 'shoulderStand',
   fish: 'savasana',
+  kneesHug: 'bridgeDown',
+  fireRays: 'meditate',
+  rays: 'meditate',
+  heartHands: 'meditate',
+  browHands: 'meditate',
+  yogaMudra: 'hero',
 }
 
 /** Endless preview used on exercise pages. */
 export function previewAt(id, t) {
-  const e = EXERCISES[id]
+  const e = MOVES[id]
   if (e.kind === 'flow') {
     const beat = 2.8
     const i = Math.floor((t / beat) % SUN.length)
     const from = P[SUN[(i + SUN.length - 1) % SUN.length][0]]
     return travel(from, P[SUN[i][0]], t % beat, beat * 0.85)
   }
-  if (e.kind === 'move') return cycleFrames(e.frames, e.beat, t)
+  if (e.kind === 'move') return moveAt(e, t)
   if (e.sides) return cycleFrames([e.frames[0], `${e.frames[0]}2`], 5, t)
   if (e.frames.length > 1) return cycleFrames(e.frames, e.beat, t)
   const [rest, pose] = [P[STARTS[id]], P[e.frames[0]]]
@@ -162,12 +201,23 @@ const DANCE = [
 ]
 export const danceAt = (t) => cycleFrames(DANCE, 4.4, t)
 
+const KEY = {
+  rocks: 'rockBack',
+  grind: 'grind2',
+  sweep: 'raysUp',
+  elbowTwist: 'elbowTwist',
+  neckTurn: 'neckTurn',
+  shrugs: 'shrug',
+  push: 'push',
+  laugh: 'laughA',
+}
 /** The single most telling pose, for thumbnails. */
 export const keyPose = (id) => {
-  const e = EXERCISES[id]
+  const e = MOVES[id]
   if (e.kind === 'flow') return P.downDog
   if (id === 'sideBend') return P.sideBend
   if (id === 'flashRelax') return P.tense
+  if (KEY[id]) return P[KEY[id]]
   return P[e.frames[e.frames.length - 1]]
 }
 export const breathPose = (id) => (BREATHS[id].pose === 'walk' ? P.walkA : P[BREATHS[id].pose])

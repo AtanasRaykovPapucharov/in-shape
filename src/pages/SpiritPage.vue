@@ -81,6 +81,26 @@
         <p class="sub">{{ $t('breath.text') }}</p>
       </div>
 
+      <section class="section">
+        <h2 class="big">{{ $t('kriya.title') }}</h2>
+        <p>{{ $t('kriya.intro') }}</p>
+        <div class="rail kriyas">
+          <router-link v-for="k in kriyas" :key="k.id" :to="`/kriya/${k.id}`">
+            <span class="pic"><HeroFigure :pose="k.pose" fit /></span>
+            <strong>{{ $t(`kriyas.${k.id}.name`) }}</strong>
+            <span class="sub">{{ $t(`kriyas.${k.id}.when`) }}</span>
+            <span class="num">{{ $t('common.min', { n: k.minutes }) }}</span>
+            <span
+              v-if="k.days"
+              class="lit"
+              role="img"
+              :aria-label="$t('kriya.beads', { n: k.days })"
+              ><i :style="{ width: `${(100 * k.days) / BEADS}%` }"
+            /></span>
+          </router-link>
+        </div>
+      </section>
+
       <div class="section">
         <h2 class="big">{{ $t('world.rest') }}</h2>
         <div class="rail rest">
@@ -109,8 +129,10 @@ import HeroFigure from '@/components/HeroFigure.vue'
 import { useGame } from '@/stores/game'
 import { useSession } from '@/stores/session'
 import { BREATHS } from '@/data/exercises'
-import { FIRST_DAY, breathStep, safeBreath, stageOf } from '@/data/plan'
+import { BEADS, KRIYA_IDS, KRIYA_POSE, buildKriya } from '@/data/kriyas'
+import { FIRST_DAY, breathStep, safeBreath, stageOf, totalSecs } from '@/data/plan'
 import { breathAt, keyPose } from '@/figure/animate'
+import P from '@/figure/poses'
 import { unlockAudio } from '@/audio/engine'
 import { iCare, iLock } from '@/icons'
 
@@ -139,6 +161,15 @@ const max = computed(() => BREATHS[id.value].max ?? 0)
 const step = computed(() => breathStep(id.value, 60, stageOf(game.current)))
 const phases = computed(() => step.value.phases)
 const risky = computed(() => safeBreath(id.value, game.profile.conditions) !== id.value)
+
+const kriyas = computed(() =>
+  KRIYA_IDS.map((k) => ({
+    id: k,
+    pose: P[KRIYA_POSE[k]],
+    minutes: Math.round(totalSecs(buildKriya(k, { conditions: game.profile.conditions })) / 60),
+    days: Math.min(BEADS, game.kriyas[k]?.days ?? 0),
+  })),
+)
 
 function start() {
   unlockAudio()
@@ -207,10 +238,47 @@ function start() {
     text-decoration: none;
   }
   .pic {
+    display: block;
     height: 128px;
     overflow: hidden;
     border-radius: 14px;
     background: var(--tile);
+  }
+}
+.kriyas {
+  margin-top: 8px;
+  a {
+    width: 168px;
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    color: var(--ink);
+    text-decoration: none;
+    line-height: 1.25;
+  }
+  .pic {
+    display: block;
+    height: 188px;
+    margin-bottom: 6px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--tile);
+  }
+  strong {
+    font-size: 18px;
+  }
+}
+.lit {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--wash);
+  overflow: hidden;
+  i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
   }
 }
 .about {

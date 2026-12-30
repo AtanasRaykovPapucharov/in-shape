@@ -158,7 +158,7 @@ import { useWakeLock } from '@/composables/useWakeLock'
 import { isGuardian, stageOf } from '@/data/plan'
 import { FOES } from '@/data/rewards'
 import P from '@/figure/poses'
-import { breathAt, poseAt, sunAt, travel } from '@/figure/animate'
+import { breathAt, poseAt, sunAt, travel, wordAt } from '@/figure/animate'
 import { buzz, cue, hush, say, unlockAudio } from '@/audio/engine'
 import { iClose, iMute, iNext, iPause, iPlay, iPrev, iSound } from '@/icons'
 
@@ -234,6 +234,17 @@ const breathing = computed(() => {
     const at = sunAt(run.elapsed.value, step.value.round)
     return { key: `s${at.index}`, word: at.cue, secs: 5 }
   }
+  if (step.value.type === 'move') {
+    // a mantra is never spoken by the voice of the phone
+    const at = wordAt(step.value.id, run.elapsed.value)
+    if (at)
+      return {
+        key: `w${at.n}`,
+        word: at.word,
+        secs: at.beat,
+        silent: ['sat', 'nam'].includes(at.word),
+      }
+  }
   return null
 })
 /** Speaks and buzzes once per breathing phase. */
@@ -241,8 +252,9 @@ function guide() {
   const b = breathing.value
   if (!b || b.key === lastCue) return
   lastCue = b.key
-  if (b.secs >= 3) speak(t(`player.${b.word}`) + (b.side ? `, ${t(`player.${b.side}`)}` : ''))
-  if (b.word === 'in' || b.word === 'inhale') pulse(35)
+  if (b.secs >= 3 && !b.silent)
+    speak(t(`player.${b.word}`) + (b.side ? `, ${t(`player.${b.side}`)}` : ''))
+  if (b.secs > 2 && ['in', 'inhale', 'sat'].includes(b.word)) pulse(35)
 }
 
 const figure = computed(() => {
@@ -276,7 +288,13 @@ const detail = computed(() => {
       n: Math.min(s.cycles, (breathing.value?.round ?? 0) + 1),
       total: s.cycles,
     })
+  // the big letters say the word of the movement, so the time goes here
+  if (breathing.value) return clock.value
   return t(`ex.${s.id}.alias`)
+})
+const clock = computed(() => {
+  const l = run.left.value
+  return `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`
 })
 const cueText = computed(() => {
   if (!started.value)
@@ -284,8 +302,7 @@ const cueText = computed(() => {
   if (run.phase.value === 'prep') return `${t('player.getReady')} ${run.left.value}`
   const b = breathing.value
   if (b) return b.left ? `${t(`player.${b.word}`)} ${b.left}` : t(`player.${b.word}`)
-  const l = run.left.value
-  return `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`
+  return clock.value
 })
 const hint = computed(() => {
   const s = step.value
@@ -325,12 +342,14 @@ function complete() {
   const worked = run.worked.value
   const secs = run.secsWorked.value
   const sum = (type) => steps.reduce((a, s, i) => a + (s.type === type ? worked[i] : 0), 0)
-  if (session.kind === 'day' && secs < totalWork * 0.5) session.result = { tooShort: true }
+  if (['day', 'kriya'].includes(session.kind) && secs < totalWork * 0.5)
+    session.result = { tooShort: true }
   else if (secs < 10) session.result = { tooShort: true }
   else {
     session.result = game.finishSession({
       kind: session.kind,
       day: session.day,
+      kriya: session.kriya,
       secs,
       breathSecs: Math.round(sum('breath')),
       sunRounds: steps.filter((s, i) => s.type === 'flow' && worked[i] >= s.secs * 0.8).length,

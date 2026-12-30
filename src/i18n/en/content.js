@@ -60,6 +60,50 @@ export default {
       care: 'One minute at most. Stop if you feel dizzy. Not with high blood pressure or in pregnancy.',
     },
   },
+  kriyas: {
+    dawn: {
+      name: 'Sunrise',
+      when: 'Morning',
+      text: 'A short set for the first minutes of the day. Most of it can even be done in bed.',
+      from: '“Kriya for Waking Up”',
+    },
+    spine: {
+      name: 'Living Spine',
+      when: 'Any time',
+      text: 'The spine moves forward, back and around, then the rhythm of Sat Kriya brings it all together.',
+      from: '“Kriya for Elevation”',
+    },
+    back: {
+      name: 'Easy Back',
+      when: 'After work',
+      text: 'For a healthy back that has been sitting too long. Slow circles, waves and turns. If it hurts, ask a doctor.',
+      from: '“Heal Your Back Now”',
+    },
+    free: {
+      name: 'Let It Go',
+      when: 'On a hard day',
+      text: 'First the shoulders release, then the palms rest on the heart and the forehead, and at the end two quiet words remain.',
+      from: '“Throw Off Stress and Uncover Your Strength” and “Kriya to Relax and Release Fear”',
+    },
+    center: {
+      name: 'Strong Centre',
+      when: 'When you need courage',
+      text: 'The liveliest kriya: belly work, punches to the sky and laughing out loud.',
+      from: '“Kriya for Tolerance”',
+    },
+    sat: {
+      name: 'Sat Kriya',
+      when: 'For 40 days',
+      text: 'The foundation of Kundalini yoga: one movement, two words and a rest as long as the effort. “Sat Nam” is often translated as “truth is my name”.',
+      from: '“Sat Kriya”',
+    },
+    dusk: {
+      name: 'Quiet Evening',
+      when: 'Before sleep',
+      text: 'Butterfly, a bow, long exhales and silence. No fast breathing.',
+      from: '“Set for the Nervous System” and “Quick Aura Fixers”',
+    },
+  },
   scrolls: [
     {
       title: 'Small wins',
@@ -212,6 +256,8 @@ export default {
     },
   },
   badges: {
+    kriyas: ['Seven Kriyas', 'Try every kriya at least once'],
+    mala: ['Full Mala', '40 days with the same kriya'],
     mindTest: ['I know my mind', 'Take the intelligence test'],
     allAreas: ['Five areas', 'Play in every area of the mind'],
     first: ['First step', 'Finish day 1'],
@@ -504,6 +550,7 @@ export default {
   },
   features: { free: 'Free training' },
   sources: {
+    kundalini: 'Kundalini yoga and anxiety: a 2020 trial, summarised by NCCIH.',
     book: 'Vasil Tosev, “Поддръжка на човешкото тяло” (Maintaining the Human Body), Janet 45, 2015. The basis for the poses, the breathing and the order of exercises.',
     nccih: 'NCCIH (NIH): yoga, effectiveness and safety.',
     bp: '2019 meta-analysis: slow breathing and blood pressure.',

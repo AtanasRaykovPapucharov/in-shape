@@ -12,7 +12,7 @@
 
     <div class="wrap">
       <template v-if="r.tooShort">
-        <p>{{ $t(session.kind === 'day' ? 'finish.tooShort' : 'player.leaveText') }}</p>
+        <p>{{ $t(SHORT[session.kind] ?? 'player.leaveText') }}</p>
       </template>
       <template v-else>
         <dl class="score">
@@ -29,6 +29,11 @@
             <dt>{{ $t('finish.streak') }}</dt>
           </div>
         </dl>
+
+        <section v-if="session.kriya" class="section bead">
+          <MalaBeads :days="beads" :fresh="r.lit" />
+          <p>{{ $t(r.lit ? 'kriya.lit' : 'kriya.today', { n: Math.min(BEADS, beads) }) }}</p>
+        </section>
 
         <section v-if="r.firstTime" class="section">
           <h2>{{ $t('finish.mood') }}</h2>
@@ -130,6 +135,7 @@ import { computed, onBeforeMount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import BadgeStamp from '@/components/BadgeStamp.vue'
+import MalaBeads from '@/components/MalaBeads.vue'
 import HeroFigure from '@/components/HeroFigure.vue'
 import TipCard from '@/components/TipCard.vue'
 import { useGame } from '@/stores/game'
@@ -138,6 +144,7 @@ import { useLabels } from '@/composables/useLabels'
 import { useSkin } from '@/composables/useSkin'
 import { DAYS, isGuardian, stageOf } from '@/data/plan'
 import { FOES, scrollFor } from '@/data/rewards'
+import { BEADS } from '@/data/kriyas'
 import P from '@/figure/poses'
 import { iDojo, iMusic, iRest, iSmoke, iStar } from '@/icons'
 
@@ -159,9 +166,12 @@ const summit = computed(() => session.day === DAYS && r.value?.firstTime)
 const tip = computed(() => (r.value?.firstTime ? scrollFor(session.day) : null))
 const dest = computed(() => (session.kind === 'day' ? '/trail' : session.back))
 const wearable = (u) => u.type === 'outfit' || u.type === 'accent'
+const SHORT = { day: 'finish.tooShort', kriya: 'kriya.tooShort' }
+const beads = computed(() => game.kriyas[session.kriya]?.days ?? 0)
 const heading = computed(() => {
   if (r.value.tooShort) return t('finish.tooShortTitle')
   if (summit.value) return t('finish.summit')
+  if (session.kriya) return t('kriya.finish')
   if (session.kind === 'day') return t('finish.title', { n: session.day })
   return t(
     ['breath', 'mudra', 'sleep'].includes(session.kind) ? 'finish.titleBreath' : 'finish.titleFree',
@@ -170,6 +180,10 @@ const heading = computed(() => {
 </script>
 
 <style lang="scss" scoped>
+.bead {
+  justify-items: center;
+  text-align: center;
+}
 .top {
   padding: calc(28px + env(safe-area-inset-top)) 20px 32px;
   text-align: center;

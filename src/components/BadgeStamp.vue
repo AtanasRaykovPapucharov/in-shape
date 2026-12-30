@@ -34,7 +34,17 @@ const rays = Array.from({ length: 8 }, (_, i) => {
   return `M${p(20, -0.14)}L${p(31, 0)}L${p(20, 0.14)}Z`
 }).join('')
 const sun = `M-15 0A15 15 0 1 0 15 0A15 15 0 1 0 -15 0Z${rays}`
+const beads = Array.from({ length: 14 }, (_, i) => {
+  const a = (i * Math.PI) / 7
+  const [x, y] = [27 * Math.sin(a), 27 * Math.cos(a)].map((v) => +v.toFixed(1))
+  const r = i ? 4.6 : 7
+  return `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`
+}).join('')
+const lotus =
+  'M0 -28Q15 -8 0 18Q-15 -8 0 -28ZM-15 -17Q-19 6 -4 20Q-26 14 -15 -17ZM15 -17Q19 6 4 20Q26 14 15 -17ZM-33 -3Q-23 18 -6 24Q-29 26 -33 -3ZM33 -3Q23 18 6 24Q29 26 33 -3Z'
 const ART = {
+  kriyas: { d: lotus },
+  mala: { d: beads },
   first: { text: '1' },
   streak3: { text: '3' },
   streak7: { text: '7' },

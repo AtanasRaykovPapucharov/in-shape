@@ -652,3 +652,129 @@ export const POSES = {
   },
 }
 POSES.cobraLook = { ...POSES.cobra, hd: [-6, 58, 0] }
+
+// ---- the kriyas
+const upright = (a, more = {}) => ({ ...seat, ...more, a })
+const heels = (more) => ({ ...POSES.hero, ...more })
+const thumbUp = { all: [78, 96, 60], thumb: [0, 0, 0, 0, 24] }
+const onShoulders = {
+  on: 'chest',
+  u: [1, 0, 0.12],
+  f: [-0.82, 0.5, 0.26],
+  d: [-0.7, 0.1, -0.7],
+  p: [0, -1, 0.1],
+  g: 'relax',
+}
+const belly = { aL: POSES.meditateBelly.aL, aR: POSES.meditateBelly.aR }
+const soles = (k) => ({ a: [0.032, 0.055, 0.31], k, t: [0.1, 0, 1], s: [1, 0.35, 0] })
+const feetHeld = {
+  h: [0.075, 0.12, 0.33],
+  el: [1, -0.1, -0.6],
+  d: [-0.45, -0.45, 0.8],
+  p: [-0.6, -0.8, 0],
+  g: 'hold',
+}
+const clasped = {
+  on: 'chest',
+  meet: 0.03,
+  u: [0.22, -0.8, -0.62],
+  f: [-0.3, -0.72, -0.72],
+  d: [-0.25, -0.75, -0.65],
+  p: [-1, 0, 0],
+  g: 'hold',
+}
+Object.assign(POSES, {
+  rays: upright({
+    on: 'chest',
+    u: [0.6, 1, 0.04],
+    f: [0.56, 1, 0.04],
+    p: [-1, 0.5, 0.2],
+    g: thumbUp,
+  }),
+  raysUp: upright({
+    on: 'chest',
+    meet: 0.05,
+    u: [0.2, 1, 0.04],
+    f: [-0.4, 1, 0.02],
+    p: [-1, 0, 0.1],
+    g: thumbUp,
+  }),
+  raysLow: upright({
+    on: 'chest',
+    u: [1, -0.72, 0.1],
+    f: [1, -0.86, 0.16],
+    d: [1, -0.5, 0.16],
+    p: [-0.4, -1, 0],
+    g: 'wide',
+  }),
+  elbowTwist: upright(onShoulders, { sp: [-6, 44, 0], hd: [0, 18, 0] }),
+  push: {
+    ...seat,
+    sp: [-4, -14, 0],
+    hd: [-8, 14, 0],
+    aL: { u: [0.3, 0.86, 0.72], f: [0.2, 0.9, 0.72], p: [-0.6, -0.5, 0.6], g: 'fist' },
+    aR: { u: [-0.32, -1, 0.02], f: [-0.02, 1, 0.42], p: [0.8, 0, 0.5], g: 'fist' },
+  },
+  wingsIn: upright({ ...onShoulders, u: [1, -0.06, 0.1], g: 'fist' }),
+  wingsOut: upright({ u: [1, 0, 0.04], f: [1, 0.02, 0.06], p: [0, 1, 0.2], g: 'fist' }),
+  heartHands: {
+    ...seat,
+    hd: [8, 0, 0],
+    aL: { h: [0.055, 0.44, 0.165], el: [1, -0.7, 0], d: [-1, 0.5, 0], p: [0, 0, -1], g: 'relax' },
+    aR: { h: [-0.055, 0.43, 0.2], el: [-1, -0.7, 0], d: [1, 0.5, 0], p: [0, 0, -1], g: 'relax' },
+  },
+  browHands: upright({
+    h: [0.115, 0.712, 0.155],
+    el: [1, -0.4, 0.4],
+    d: [-0.72, 0.7, 0.05],
+    p: [0, 0.1, -1],
+    g: 'relax',
+  }),
+  neckTurn: { ...POSES.meditate, hd: [0, 54, 0] },
+  laughA: { ...seat, ...belly, sp: [-16, 0, 0], hd: [-14, 0, 0] },
+  laughB: { ...seat, ...belly, sp: [2, 0, 0], hd: [6, 0, 0] },
+  butterflyDown: { ...seat, lL: undefined, lR: undefined, l: soles([1, 0.06, 0.4]), a: feetHeld },
+  butterflyUp: { ...seat, lL: undefined, lR: undefined, l: soles([0.72, 1, 0.1]), a: feetHeld },
+  flexF: heels({ pel: [20, 0, 0], sp: [-38, 0, 0], hd: [14, 0, 0] }),
+  flexB: heels({ pel: [-20, 0, 0], sp: [46, 0, 0], hd: [-22, 0, 0] }),
+  satA: heels({ a: { ...joined, g: 'flat' } }),
+  satB: heels({ a: { ...joined, g: 'flat' }, pel: [-7, 0, 0], sp: [9, 0, 0], hd: [-2, 0, 0] }),
+  heroClasp: heels({
+    sp: [-6, 0, 0],
+    a: { ...clasped, u: [0.22, -1, -0.3], f: [-0.3, -1, -0.34] },
+  }),
+  yogaMudra: { ...POSES.child, a: clasped },
+})
+for (let i = 0; i < 8; i++) {
+  const [ahead, side] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)]
+  POSES[`grind${i}`] = {
+    ...seat,
+    pel: [4 + 13 * ahead, 0, -11 * side],
+    sp: [-6 + 9 * ahead, 0, -9 * side],
+    hd: [-14 * ahead, 0, 12 * side],
+    a: onKnees,
+  }
+}
+/** Lying on the back with the knees held; `by`: how far it is rolled, towards the head or up to the seat. */
+const hugged = (by) => {
+  const c = Math.cos((by * Math.PI) / 180)
+  const s = Math.sin((by * Math.PI) / 180)
+  const turn = ([x, y, z]) => [x, y * c + z * s, z * c - y * s]
+  return {
+    z: 0.1 - by * 0.004,
+    hip: [0.1, 0],
+    pel: [-90 - by, 0, 0],
+    sp: [40, 0, 0],
+    hd: [38, 0, 0],
+    l: { th: turn([0.12, 0.88, -0.46]), sh: turn([-0.08, -0.12, 1]), t: turn([0, 0.5, 0.8]) },
+    a: {
+      on: 'chest',
+      u: [0.35, -0.75, 0.75],
+      f: [-0.35, -0.5, 0.95],
+      d: [-0.8, -0.3, 0.6],
+      p: [-0.5, 0.3, -1],
+      g: 'hold',
+    },
+  }
+}
+Object.assign(POSES, { kneesHug: hugged(0), rockUp: hugged(-52), rockBack: hugged(38) })

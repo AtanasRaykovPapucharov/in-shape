@@ -1,5 +1,5 @@
 import { SUN } from '@/figure/poses'
-import { BREATHS, EXERCISES } from './exercises'
+import { BREATHS, EXERCISES, MOVES } from './exercises'
 
 export const DAYS = 40
 export const STAGES = 5
@@ -107,9 +107,9 @@ const five = (n) => Math.max(10, Math.round(n / 5) * 5)
 
 /** Replaces an exercise when a health flag rules it out. Returns null if nothing fits. */
 export function safeExercise(id, conditions) {
-  const ok = (x) => !(EXERCISES[x].avoid ?? []).some((c) => conditions.includes(c))
+  const ok = (x) => !(MOVES[x].avoid ?? []).some((c) => conditions.includes(c))
   if (ok(id)) return id
-  return (EXERCISES[id].alt ?? []).find(ok) ?? null
+  return (MOVES[id].alt ?? []).find(ok) ?? null
 }
 export function safeBreath(id, conditions) {
   const b = BREATHS[id]
@@ -129,7 +129,7 @@ export function breathStep(id, secs, stage = 1) {
 
 /** Playable steps for one exercise (two when it has sides, one per sun salutation round). */
 export function exerciseSteps(id, { stage = 1, factor = 1, rounds, secs } = {}) {
-  const e = EXERCISES[id]
+  const e = MOVES[id]
   const s = stage - 1
   if (e.kind === 'flow') {
     const n = Math.max(1, Math.round((rounds ?? 2) * factor))
@@ -147,7 +147,13 @@ export function exerciseSteps(id, { stage = 1, factor = 1, rounds, secs } = {}) 
   }
   const base = { hold: HOLD, move: MOVE, relax: RELAX }[e.kind][s]
   const k = e.kind === 'relax' ? Math.max(1, factor) : factor
-  return [{ type: e.kind, id, secs: secs ?? five(base * k * (e.factor ?? 1)) }]
+  return [
+    {
+      type: e.kind,
+      id,
+      secs: Math.min(secs ?? five(base * k * (e.factor ?? 1)), e.max ?? Infinity),
+    },
+  ]
 }
 
 /** Builds the full session for a day, tuned to level and health flags. */

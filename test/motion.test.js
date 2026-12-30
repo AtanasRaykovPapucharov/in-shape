@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { BREATHS, EXERCISES } from '@/data/exercises'
+import { BREATHS, MOVES } from '@/data/exercises'
 import { danceAt, previewAt, travelSecs } from '@/figure/animate'
 import P, { SUN } from '@/figure/poses'
 import { places, routeOf } from '@/figure/routes'
@@ -13,7 +13,7 @@ import { between, settle } from '@/human/travel'
 const spec = (id) => POSES[id] ?? POSES[id.replace(/2$/, '')]
 const used = [
   ...new Set([
-    ...Object.values(EXERCISES).flatMap((e) =>
+    ...Object.values(MOVES).flatMap((e) =>
       e.sides ? e.frames.flatMap((f) => [f, `${f}2`]) : e.frames,
     ),
     ...Object.values(BREATHS).map((b) => (b.pose === 'walk' ? 'walkA' : b.pose)),
@@ -40,7 +40,7 @@ describe('routes', () => {
   })
   it('previews never leave the known poses', () => {
     for (let t = 0; t < 60; t += 0.7) expect(danceAt(t).id ?? danceAt(t).way).toBeTruthy()
-    for (const id in EXERCISES)
+    for (const id in MOVES)
       for (let t = 0; t < 40; t += 0.7) {
         const p = previewAt(id, t)
         expect(p.id ?? p.way, `${id} at ${t}`).toBeTruthy()

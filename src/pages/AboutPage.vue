@@ -11,6 +11,10 @@
         <p>{{ $t('about.bookText') }}</p>
       </section>
       <section class="section">
+        <h2>{{ $t('about.kriyas') }}</h2>
+        <p>{{ $t('about.kriyasText') }}</p>
+      </section>
+      <section class="section">
         <h2>{{ $t('about.sources') }}</h2>
         <ul>
           <li v-for="s in SOURCES" :key="s.id">

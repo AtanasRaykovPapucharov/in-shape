@@ -5,7 +5,7 @@ import { PRESETS } from '@/core/palette'
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n'
-import { BREATHS, CATEGORIES, CONDITIONS, EXERCISES } from '@/data/exercises'
+import { BREATHS, CATEGORIES, CONDITIONS, MOVES } from '@/data/exercises'
 import {
   ACCENTS,
   BADGES,
@@ -18,6 +18,7 @@ import {
   TRACKS,
 } from '@/data/rewards'
 import { AWAKE, DAY_HABITS, RITUAL } from '@/data/sleep'
+import { KRIYA_IDS, LENGTHS } from '@/data/kriyas'
 import { SOURCES } from '@/data/sources'
 
 const keys = (o, p = '') =>
@@ -43,7 +44,7 @@ describe('texts', () => {
   })
   it('covers all content', () => {
     for (const m of [BASE.bg, BASE.en]) {
-      for (const id of Object.keys(EXERCISES)) expect(m.ex[id]?.steps.length, id).toBeGreaterThan(2)
+      for (const id of Object.keys(MOVES)) expect(m.ex[id]?.steps.length, id).toBeGreaterThan(2)
       const groups = {
         breaths: Object.keys(BREATHS),
         mudras: MUDRAS,
@@ -61,6 +62,12 @@ describe('texts', () => {
       }
       for (const [g, ids] of Object.entries(groups))
         for (const id of ids) expect(m[g][id], `${g}.${id}`).toBeTruthy()
+      for (const id of KRIYA_IDS)
+        for (const k of ['name', 'when', 'text', 'from'])
+          expect(m.kriyas[id][k], `${id}.${k}`).toBeTruthy()
+      for (const l of Object.keys(LENGTHS)) expect(m.kriya.lengths[l], l).toBeTruthy()
+      for (const { say = [] } of Object.values(MOVES))
+        for (const w of say) expect(m.player[w], w).toBeTruthy()
       for (const c of CATEGORIES) expect(m.dojo.cats[c]).toBeTruthy()
       expect(m.ranks).toHaveLength(RANKS.length)
       expect(m.scrolls).toHaveLength(SCROLLS)

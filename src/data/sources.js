@@ -4,6 +4,10 @@ export const SOURCES = [
   { id: 'bp', url: 'https://pubmed.ncbi.nlm.nih.gov/31331557/' },
   { id: 'slow', url: 'https://link.springer.com/article/10.1007/s12671-023-02294-2' },
   { id: 'who', url: 'https://www.who.int/News-Room/Fact-Sheets/Detail/Physical-Activity' },
+  {
+    id: 'kundalini',
+    url: 'https://www.nccih.nih.gov/research/research-results/kundalini-yoga-is-helpful-for-adults-with-generalized-anxiety-disorder-but-not-as-effective-as-cognitive-behavioral-therapy',
+  },
   { id: 'habit', url: 'https://bps.org.uk/research-digest/how-form-habit' },
   {
     id: 'aasm',

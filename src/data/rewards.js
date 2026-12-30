@@ -58,6 +58,8 @@ export const BADGES = [
   { id: 'quests', test: (s) => s.quests >= 30 },
   { id: 'tests', test: (s) => s.tests >= 4 },
   { id: 'hours', test: (s) => s.minutes >= 300 },
+  { id: 'kriyas', test: (s) => s.kriyas >= 7 },
+  { id: 'mala', test: (s) => s.beads >= 40 },
   { id: 'mindTest', test: (s) => s.mindTests >= 1 },
   { id: 'allAreas', test: (s) => s.areas >= 5 },
 ]
