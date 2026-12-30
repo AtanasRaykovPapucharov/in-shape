@@ -22,7 +22,7 @@ const still = (pose) => {
 }
 /** Seconds a person needs from one pose to another without hurrying. */
 export const travelSecs = (a, b) =>
-  Math.max(1.6, Math.min(7, routeOf(still(a), still(b)).secs * 1.2))
+  Math.max(1.9, Math.min(7, routeOf(still(a), still(b)).secs * 1.45))
 /** `t` seconds into the movement from `a` to `b`, which takes `secs`. */
 export function travel(a, b, t, secs = travelSecs(a, b)) {
   return mix(a, b, pace(t / secs, routeOf(still(a), still(b)).stops.length > 2 ? 0.3 : 0.48))
@@ -56,14 +56,22 @@ export function breathAt(phases, t) {
   }
 }
 
+/** 0 to 1, different for every repetition: nobody moves like a clock. */
+const odd = (n) => {
+  const x = Math.sin(n * 91.7 + 4.1) * 43758.5453
+  return x - Math.floor(x)
+}
+
 function cycleFrames(frames, beat, t, side) {
   const n = frames.length
   const i = Math.floor(t / beat)
   const a = named(frames[(i + n - 1) % n], side)
   const b = named(frames[i % n], side)
   // most of a beat is movement, the rest is a moment of stillness
-  const secs = Math.max(0.6 * beat, Math.min(0.92 * beat, routeOf(a.id, b.id).secs * 1.1))
-  return travel(a, b, t % beat, secs)
+  const secs =
+    Math.max(0.6 * beat, Math.min(0.92 * beat, routeOf(a.id, b.id).secs * 1.1)) *
+    (1 - 0.09 * odd(i))
+  return travel(a, b, Math.max(0, t - i * beat), secs)
 }
 
 /** The movement of an exercise with several frames, `t` seconds after its start. */
@@ -95,7 +103,7 @@ export function wordAt(id, t) {
 function lungsAt(id, t) {
   const w = wordAt(id, t)
   if (!w || w.beat < 1.2) return 0.5 - 0.5 * Math.cos((t * 2 * Math.PI) / (MOVES[id].breath ?? 6))
-  const k = ease((t % w.beat) / w.beat)
+  const k = ease(t / w.beat - w.n)
   return w.word === 'inhale' || w.word === 'sat' ? k : 1 - k
 }
 
@@ -170,10 +178,10 @@ export function previewAt(id, t) {
     const beat = 2.8
     const i = Math.floor((t / beat) % SUN.length)
     const from = P[SUN[(i + SUN.length - 1) % SUN.length][0]]
-    return travel(from, P[SUN[i][0]], t % beat, beat * 0.85)
+    return travel(from, P[SUN[i][0]], t - Math.floor(t / beat) * beat, beat * 0.85)
   }
   if (e.kind === 'move') return moveAt(e, t)
-  if (e.sides) return cycleFrames([e.frames[0], `${e.frames[0]}2`], 5, t)
+  if (e.sides) return cycleFrames([e.frames[0], `${e.frames[0]}2`], 7, t)
   if (e.frames.length > 1) return cycleFrames(e.frames, e.beat, t)
   const [rest, pose] = [P[STARTS[id]], P[e.frames[0]]]
   if (!rest) return pose

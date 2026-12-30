@@ -83,6 +83,37 @@ function blink(t) {
   return x < 1 ? 1 - x * x : 0
 }
 
+const noise = (n, seed) => {
+  const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453
+  return (x - Math.floor(x)) * 2 - 1
+}
+/** Where the eyes look, [aside, up] in radians: they jump from point to point and lead a turning head. */
+function lookAt(v, body, t, dt) {
+  const head = headOf(body)
+  const e = (v.eyes ??= { x: 0, y: 0, last: head, vx: 0, vy: 0 })
+  if (dt) {
+    const soft = 1 - Math.exp(-dt / 0.12)
+    e.vx += (Math.asin(Math.max(-1, Math.min(1, head.x - e.last.x))) / dt - e.vx) * soft
+    e.vy += (Math.asin(Math.max(-1, Math.min(1, head.y - e.last.y))) / dt - e.vy) * soft
+  }
+  e.last = head
+  const n = Math.floor(t / 1.7 + 0.35 * Math.sin(t * 0.37))
+  // mostly straight ahead, now and then somewhere else
+  const far = noise(n, 3) > 0.35 ? 1 : 0.3
+  const x = noise(n, 1) * 0.17 * far + Math.max(-0.22, Math.min(0.22, e.vx * 0.16))
+  const y = noise(n, 2) * 0.06 * far + Math.max(-0.08, Math.min(0.08, e.vy * 0.1))
+  const k = dt ? 1 - Math.exp(-dt / 0.022) : 1
+  e.x += (x - e.x) * k
+  e.y += (y - e.y) * k
+  return [e.x, e.y]
+}
+/** The way the nose points. */
+function headOf({ q }) {
+  const w = q.Hips.clone()
+  for (const n of ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head']) w.multiply(q[n])
+  return new Vector3(0, 0, 1).applyQuaternion(w)
+}
+
 const solved = {}
 /** A still pose, laid on the floor for this person. */
 function placeOf(id, person) {
@@ -178,22 +209,59 @@ function show(...things) {
     }
 }
 
+/**
+ * Everything of a view that belongs to one body. When the look asks for the other one, it is prepared
+ * while the old picture stays, and takes its place in a single frame.
+ */
+async function byBody(v, make) {
+  let own = await make(v.opts.look.body)
+  let body = v.opts.look.body
+  let job = ''
+  const change = () => {
+    const want = v.opts.look.body
+    if (want === body) job = ''
+    else if (want !== job) {
+      job = want
+      make(want)
+        .then((next) => {
+          if (job !== want || v.opts.look.body !== want) return
+          own = next
+          body = want
+          job = ''
+          // nothing of the old body is carried over
+          v.body = v.fit = v.shut = null
+          todo.add(v)
+          wake()
+        })
+        .catch(() => job === want && (job = ''))
+    }
+    return own
+  }
+  return change
+}
+
 /** What each kind of view needs before its first picture; returns how to draw it. */
 const KINDS = {
   async person(v) {
-    const person = await personFor(v.opts.look.body)
+    const dress = await byBody(v, async (body) => {
+      const person = await personFor(body)
+      const look = v.opts.look
+      await person.load(look)
+      return { person, worn: look }
+    })
     const bed = v.opts.bed
       ? await extra('bed', () => import('./bed').then((m) => m.makeBed()))
       : null
-    await person.load(v.opts.look)
-    let worn = v.opts.look
     let asked = ''
     return {
       draw(t, dt) {
         // new clothes are put on as soon as they have arrived
-        if (person.wear(v.opts.look)) worn = v.opts.look
-        else {
-          person.wear(worn)
+        const own = dress()
+        const { person } = own
+        const same = v.opts.look.body === person.body
+        if (same && person.wear(v.opts.look)) own.worn = v.opts.look
+        else person.wear(own.worn)
+        if (same && own.worn !== v.opts.look) {
           const key = JSON.stringify(v.opts.look)
           if (asked !== key) {
             asked = key
@@ -208,13 +276,15 @@ const KINDS = {
         const view = s.view ?? s.to
         const shut = EYES_SHUT.test(s.to.id) ? 1 : 0
         v.shut =
-          v.live && v.shut !== undefined ? v.shut + (shut - v.shut) * (1 - Math.exp(-dt * 4)) : shut
+          v.live && v.shut != null ? v.shut + (shut - v.shut) * (1 - Math.exp(-dt * 4)) : shut
         let body = s.state
         if (v.live) {
           const wobble = ON_ONE_LEG.test(s.to.id) ? 2 : 1
-          body = v.body = inert(v.body, alive(body, person.rest, t, breath, wobble), dt)
+          const now = alive(body, person.rest, t, breath, wobble)
+          body = v.body = inert(v.body, now, dt, person.rest)
         }
         person.pose(body, breath, v.live ? Math.max(v.shut, blink(t)) : v.shut)
+        person.gaze(v.live ? lookAt(v, body, t, dt) : [0, 0])
         show(person.group, bed)
         const floor = v.opts.mat !== false && !bed
         // for wide poses the mat lies across; it is changed out of sight, not turned under the feet
@@ -287,19 +357,25 @@ const KINDS = {
   },
   /** A figure of stars: still in „mind“, alive in the light of the other worlds. */
   async stars(v) {
-    const person = await personFor(v.opts.look.body)
     const { starsFrom, makeSky } = await import('./stars')
-    const cloud = await extra(`stars-${person.body}`, () => starsFrom(person))
-    const u = cloud.material.uniforms
+    const figure = await byBody(v, async (body) => {
+      const person = await personFor(body)
+      return {
+        person,
+        cloud: await extra(`stars-${body}`, () => starsFrom(person)),
+        calm: poseOf(P.meditate, person),
+        // raised hands need room above the head, more for a taller body
+        reach: new Vector3(0, person.rest.at.Head.y + 0.62, 0.37),
+      }
+    })
     const world = v.opts.world ?? 'mind'
     const sky = world === 'mind' ? null : await extra(`sky-${world}`, () => makeSky(world))
-    const calm = poseOf(P.meditate, person)
     const centre = new Vector3()
-    // raised hands need room above the head, more for a taller body
-    const reach = new Vector3(0, person.rest.at.Head.y + 0.62, 0.37)
-    const room = world === 'body' ? [...FRAME.body, [reach, 0.02]] : FRAME[world]
     return {
       draw(t, dt) {
+        const { person, cloud, calm, reach } = figure()
+        const u = cloud.material.uniforms
+        const room = world === 'body' ? [...FRAME.body, [reach, 0.02]] : FRAME[world]
         show(cloud, sky?.group)
         studio.mat.visible = studio.ground.visible = false
         u.time.value = t
@@ -314,7 +390,9 @@ const KINDS = {
         }
         const { pose, breath = 0 } = v.opts.source(t)
         const s = poseOf(pose, person)
-        const body = v.live ? inert(v.body, alive(s.state, person.rest, t, breath), dt) : s.state
+        const body = v.live
+          ? inert(v.body, alive(s.state, person.rest, t, breath), dt, person.rest)
+          : s.state
         v.body = body
         person.pose(body, breath, 1)
         cloud.follow()

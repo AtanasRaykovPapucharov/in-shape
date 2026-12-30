@@ -150,6 +150,9 @@ const LEAD = [
   [/Arm|Hand|Shoulder/, -0.03],
 ]
 const leadOf = (n) => LEAD.find(([r]) => r.test(n))?.[1] ?? 0
+const RIGHT = /^Right(Shoulder|Arm|ForeArm|Hand)/
+/** Palms or fingers of both hands together: such arms move as one. */
+const joined = (s) => s.at.LeftHand.distanceTo(s.at.RightHand) < 0.15
 
 /**
  * `states` at the times `at`; returns the pose at `u` seconds.
@@ -192,8 +195,11 @@ export function between(states, at, u, rest, probes) {
 
   const q = {}
   const leads = {}
+  const [near] = find(u)
+  // otherwise the two arms are never quite in step
+  const late = joined(states[near]) || joined(states[near + 1]) ? 0 : 0.014
   for (const n in states[0].q) {
-    const lead = leadOf(n)
+    const lead = leadOf(n) - (RIGHT.test(n) ? late : 0)
     leads[lead] ??= Math.max(0, Math.min(end, u + lead * window_))
     q[n] = turn((s) => s.q[n], leads[lead])
   }
@@ -525,6 +531,7 @@ const drift = (t, seed) =>
     0.6 * Math.sin(t * 1.61 + seed * 3.1) +
     0.35 * Math.sin(t * 2.9 + seed)) /
   1.95
+const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky']
 const small = (x, y, z) => new Quaternion(x / 2, y / 2, z / 2, 1).normalize()
 
 /**
@@ -535,6 +542,7 @@ export function alive(state, rest, t, breath = 0, wobble = 1) {
   const s = { q: { ...state.q }, hips: state.hips.clone() }
   Object.assign(s, spread(s.q, s.hips, rest))
   const stands = state.at.Hips.y > 0.3
+  const together = joined(state)
   const ends = {}
   for (const limb of LIMBS) {
     const pin = state.pins?.[limb[0]]
@@ -545,50 +553,142 @@ export function alive(state, rest, t, breath = 0, wobble = 1) {
       t: state.at[c].clone(),
       q: state.W[c].clone(),
       n: hingeOf(state, rest, limb),
+      firm: firmOf(pin),
     }
   }
   if (stands) {
-    s.hips.x += drift(t, 1) * 0.005 * wobble
-    s.hips.z += drift(t, 2) * 0.004 * wobble
+    // the weight goes slowly from one leg to the other and stays there a while
+    const lean = Math.tanh(2.2 * Math.sin(t * 0.42 + 0.6 * Math.sin(t * 0.17)))
+    const free = wobble > 1 || !(ends.lL && ends.lR) ? 0 : 1
+    s.hips.x += (drift(t, 1) * 0.005 + lean * 0.007 * free) * wobble
+    s.hips.z += drift(t, 2) * 0.005 * wobble
+    s.hips.y -= Math.abs(lean) * 0.0015 * free
+    s.q.Hips = small(0, lean * 0.012 * free, -lean * 0.016 * free).multiply(s.q.Hips)
+    s.q.Spine = s.q.Spine.clone().multiply(small(0, 0, lean * 0.02 * free))
+    Object.assign(s, spread(s.q, s.hips, rest))
     s.at.Hips.copy(s.hips)
     follow(s, rest, 'Hips')
   }
   const lies = Math.abs(state.at.Head.y - state.at.Hips.y) < 0.14
   const up = breath - 0.5
   if (!lies) {
-    s.q.Spine1 = s.q.Spine1.clone().multiply(small(-0.012 * up, drift(t, 3) * 0.004 * wobble, 0))
-    s.q.Spine2 = s.q.Spine2.clone().multiply(small(-0.02 * up, 0, drift(t, 4) * 0.004 * wobble))
+    s.q.Spine1 = s.q.Spine1.clone().multiply(small(-0.024 * up, drift(t, 3) * 0.004 * wobble, 0))
+    s.q.Spine2 = s.q.Spine2.clone().multiply(small(-0.034 * up, 0, drift(t, 4) * 0.004 * wobble))
     s.q.Neck = s.q.Neck.clone().multiply(
-      small(0.014 * up + drift(t, 5) * 0.006, drift(t * 0.7, 6) * 0.012, 0),
+      small(0.034 * up + drift(t, 5) * 0.008, drift(t * 0.7, 6) * 0.012, 0),
     )
     s.q.Head = s.q.Head.clone().multiply(
       small(drift(t * 0.8, 7) * 0.008, drift(t * 0.6, 8) * 0.014, drift(t, 9) * 0.005),
     )
   }
-  s.q.LeftShoulder = s.q.LeftShoulder.clone().multiply(small(0, 0, 0.035 * up))
-  s.q.RightShoulder = s.q.RightShoulder.clone().multiply(small(0, 0, -0.035 * up))
+  s.q.LeftShoulder = s.q.LeftShoulder.clone().multiply(small(0, 0, 0.07 * up))
+  s.q.RightShoulder = s.q.RightShoulder.clone().multiply(small(0, 0, -0.07 * up))
   for (const [id, side] of LIMBS)
-    if (id[0] === 'a' && !ends[id]) {
+    if (id[0] === 'a' && !ends[id] && !together) {
       const n = id === 'aL' ? 11 : 15
       const arm = `${side}Arm`
       s.q[arm] = s.q[arm]
         .clone()
-        .multiply(small(drift(t, n) * 0.007, 0, drift(t * 1.1, n + 1) * 0.007))
+        .multiply(small(drift(t, n) * 0.01, 0, drift(t * 1.1, n + 1) * 0.01))
     }
+  // free fingers are never quite still, and no two of them do the same
+  for (const [id, side] of LIMBS.slice(0, 2)) {
+    if (together || (ends[id] && state.at[`${side}Hand`].y < 0.12)) continue
+    // they close around the line across the palm (see bendFingers in solver.js)
+    const { fingers, palm } = rest.limb[side[0]]
+    const bend = new Vector3().crossVectors(fingers, palm).normalize()
+    FINGERS.forEach((f, i) => {
+      const curl = 0.05 * drift(t * 0.5, 20 + i * 1.3 + (side === 'Left' ? 0 : 7))
+      for (const j of [1, 2]) {
+        const n = `${side}Hand${f}${j}`
+        s.q[n] = s.q[n].clone().multiply(small(bend.x * curl, bend.y * curl, bend.z * curl))
+      }
+    })
+  }
   Object.assign(s, spread(s.q, s.hips, rest))
-  for (const id in ends) reach(s, rest, ends[id].limb, ends[id].t, ends[id].q, ends[id].n)
+  for (const id in ends) {
+    const { limb, t: to, q, n, firm } = ends[id]
+    const c = limb[1] + limb[2][3]
+    put(s, rest, limb, s.at[c].clone().lerp(to, firm), s.W[c].clone().slerp(q, firm), n)
+  }
   s.pins = state.pins
   return s
 }
 
+const SOFT = /^(Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand.*))$/
+/** How firmly a hand or a foot stands: it grows from nothing while the weight comes onto it. */
+const firmOf = (pin) => (pin ? glide(((pin.w ?? 1) - 0.5) / 0.5) : 0)
+/** Bends a limb so that its end is exactly at `t`, if it is long enough. */
+function put(s, rest, limb, t, turn, n) {
+  const [, , , l1, l2] = limbOf(rest, limb[0])
+  const far = t.distanceTo(s.at[limb[1] + limb[2][1]])
+  reach(s, rest, limb, t, turn, n, stretch(far, l1, l2))
+}
+const e = new Quaternion()
+/** One step of a spring that pulls a bone to `goal`: it follows, swings a hair too far and settles. */
+function sprung(q, goal, v, dt, stiff, damp) {
+  e.copy(q).invert().premultiply(goal)
+  if (e.w < 0) e.set(-e.x, -e.y, -e.z, -e.w)
+  const l = Math.hypot(e.x, e.y, e.z)
+  const a = l > 1e-7 ? (2 * Math.atan2(l, e.w)) / l : 2
+  const f = 1 / (1 + 2 * damp * stiff * dt)
+  v.x = (v.x + stiff * stiff * e.x * a * dt) * f
+  v.y = (v.y + stiff * stiff * e.y * a * dt) * f
+  v.z = (v.z + stiff * stiff * e.z * a * dt) * f
+  return q.premultiply(small(v.x * dt, v.y * dt, v.z * dt)).normalize()
+}
+
 /**
  * A body has weight: whatever comes from the movement above arrives a few hundredths of a second
- * later and rounder. `last` is the previous picture; returns the new one.
+ * later and rounder. The trunk and the legs lead; the head and free arms hang on them like on springs.
+ * Hands and feet that stand somewhere stay exactly there. `last` is the previous picture.
  */
-export function inert(last, next, dt) {
-  if (!last || !dt) return { hips: next.hips.clone(), q: { ...next.q } }
-  const k = 1 - Math.exp(-dt / 0.055)
-  const q = {}
-  for (const n in next.q) q[n] = last.q[n].clone().slerp(next.q[n], k)
-  return { hips: last.hips.clone().lerp(next.hips, k), q }
+export function inert(last, next, dt, rest) {
+  if (!last || !dt || !rest) return { hips: next.hips.clone(), q: { ...next.q }, v: {}, held: {} }
+  const out = { q: {}, hips: last.hips.clone(), v: last.v, held: {} }
+  const steps = Math.max(1, Math.ceil(dt / 0.009))
+  const h = dt / steps
+  // hands that are together move as one, like hands that stand on something
+  const apart = next.at.LeftHand.distanceTo(next.at.RightHand)
+  const one = 1 - glide((apart - 0.15) / 0.08)
+  const led = {
+    Left: Math.max(one, firmOf(next.pins?.aL)),
+    Right: Math.max(one, firmOf(next.pins?.aR)),
+  }
+  for (const n in next.q) {
+    const head = n === 'Neck' || n === 'Head'
+    let [stiff, damp] = [32, 1]
+    if (SOFT.test(n)) {
+      // the further from the trunk, the looser
+      const [a, b] = head ? [21, 0.95] : /Shoulder|Arm$/.test(n) ? [27, 0.9] : [24, 0.84]
+      const k = head ? 0 : led[n.startsWith('Left') ? 'Left' : 'Right']
+      stiff = a + (stiff - a) * k
+      damp = b + (damp - b) * k
+    }
+    const v = (out.v[n] ??= new Vector3())
+    const q = last.q[n].clone()
+    for (let i = 0; i < steps; i++) sprung(q, next.q[n], v, h, stiff, damp)
+    out.q[n] = q
+  }
+  const fall = (out.v.hips ??= new Vector3())
+  for (let i = 0; i < steps; i++) {
+    fall
+      .addScaledVector(next.hips.clone().sub(out.hips), 32 * 32 * h)
+      .multiplyScalar(1 / (1 + 64 * h))
+    out.hips.addScaledVector(fall, h)
+  }
+  const s = { q: out.q, hips: out.hips, ...spread(out.q, out.hips, rest) }
+  for (const limb of LIMBS) {
+    const firm = firmOf(next.pins?.[limb[0]])
+    if (!firm) continue
+    const c = limb[1] + limb[2][3]
+    const was = last.held[limb[0]]
+    const k = 1 - Math.exp(-dt / 0.05)
+    const t = (was ? was.t.clone() : s.at[c].clone()).lerp(next.at[c], k)
+    const turn = (was ? was.q.clone() : s.W[c].clone()).slerp(next.W[c], k)
+    out.held[limb[0]] = { t, q: turn }
+    const to = s.at[c].clone().lerp(t, firm)
+    put(s, rest, limb, to, s.W[c].clone().slerp(turn, firm), hingeOf(s, rest, limb))
+  }
+  return out
 }

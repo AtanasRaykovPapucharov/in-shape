@@ -2,6 +2,7 @@ import {
   Bone,
   Color,
   DoubleSide,
+  Euler,
   Group,
   Matrix4,
   MeshStandardMaterial,
@@ -106,6 +107,7 @@ const TONES = [
 const HAIR = '#6e4a35'
 const HAIR_DARK = '#2e221d'
 const q = new Quaternion()
+const turn = new Euler()
 const IDENTITY = new Quaternion()
 const REST = new Matrix4()
 
@@ -140,6 +142,34 @@ export async function makePerson(body) {
     const axis = rest.at[side + next].clone().sub(rest.at[t.like]).normalize()
     bones.push(b)
     return { b, like, swing, axis, end: by[side + next] }
+  })
+  // each eye gets a bone in its own middle, so that it can look around
+  const eyeballs = ['Left', 'Right'].map((side) => {
+    const { position, skinIndex, skinWeight } = model.parts.eyes.attributes
+    const sign = side === 'Left' ? 1 : -1
+    const lo = new Vector3(9, 9, 9)
+    const hi = new Vector3(-9, -9, -9)
+    const p = new Vector3()
+    const own = []
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i)
+      if (p.x * sign <= 0) continue
+      own.push(i)
+      lo.min(p)
+      hi.max(p)
+    }
+    // the ball reaches back as far as it is wide
+    const at = lo.clone().add(hi).multiplyScalar(0.5)
+    at.z = hi.z - (hi.x - lo.x) / 2
+    const b = Object.assign(new Bone(), { name: `${side}Eye` })
+    b.position.copy(at).sub(rest.at.Head)
+    by.Head.add(b)
+    const index = bones.push(b) - 1
+    for (const i of own) {
+      skinIndex.setXYZW(i, index, 0, 0, 0)
+      skinWeight.setXYZW(i, 1, 0, 0, 0)
+    }
+    return b
   })
   const group = new Group()
   group.add(bones[0])
@@ -249,6 +279,10 @@ export async function makePerson(body) {
         for (const m of hairs[k].children) m.material.color.copy(hairColor)
       }
       return true
+    },
+    /** Turns both eyes: aside and up, in radians. */
+    gaze([x, y]) {
+      for (const b of eyeballs) b.quaternion.setFromEuler(turn.set(-y, x, 0, 'YXZ'))
     },
     /** Applies a solved pose; `breath` 0..1 opens the ribs, `shut` 0..1 closes the eyes. */
     pose(p, breath = 0, shut = 0) {

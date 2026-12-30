@@ -102,6 +102,9 @@
 
       <section class="section">
         <h2>{{ $t('me.look') }}</h2>
+        <div class="mirror" :style="{ background: scene.bg, color: scene.ink }">
+          <HeroFigure :pose="P.standFront" fit alive turn :sway="22" />
+        </div>
         <LookPicker />
       </section>
 
@@ -185,6 +188,16 @@ const stats = computed(() => [
 .figure {
   position: absolute;
   inset: 0;
+}
+/* stays in sight while the look is being chosen */
+.mirror {
+  position: sticky;
+  z-index: 3;
+  top: calc(var(--head-h) + 8px);
+  height: 220px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
 }
 .who {
   display: grid;

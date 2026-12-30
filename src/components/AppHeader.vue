@@ -4,7 +4,7 @@
     <router-link to="/" class="name"><AppLogo /></router-link>
     <router-link to="/me" class="me" :aria-label="$t('nav.me')">
       <img v-if="face" :src="face" alt="" />
-      <View3D v-else :key="key" :options="options" calm @shown="keep">
+      <View3D v-else :key="key" :options="options" :calm="!kept" @shown="keep">
         <template #default="{ failed }">
           <FlatFigure v-if="failed" :pose="P.standFront" fit /><q-icon
             v-else
@@ -47,10 +47,12 @@ const key = computed(() => JSON.stringify(look3d.value))
 const kept = ref(storage.get(KEY))
 const face = computed(() => (kept.value?.key === key.value ? kept.value.url : ''))
 function keep(canvas) {
+  const now = key.value
   // the picture is copied into the canvas right after this call
   setTimeout(() => {
     try {
-      kept.value = { key: key.value, url: canvas.toDataURL('image/webp', 0.9) }
+      if (now !== key.value) return
+      kept.value = { key: now, url: canvas.toDataURL('image/webp', 0.9) }
       storage.set(KEY, kept.value)
     } catch {
       // drawn again next time

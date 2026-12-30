@@ -7,7 +7,7 @@ import { loadModel } from '@/human/load'
 import { makeProbes } from '@/human/floor'
 import { POSES } from '@/human/poses'
 import { makeRest, mirrored, solve, twoBone } from '@/human/solver'
-import { between, settle } from '@/human/travel'
+import { alive, between, inert, settle, stateOf } from '@/human/travel'
 
 describe('the skin', () => {
   it('gets rounder without cracks', () => {
@@ -105,4 +105,45 @@ describe.each(['her', 'him'])('the movements of %s', (who) => {
         }
       }
   }, 60000)
+})
+
+describe('a living body', () => {
+  it('keeps its feet in place, lets the arms swing and comes to rest', async () => {
+    globalThis.fetch = files
+    const model = await loadModel('her')
+    const rest = makeRest(model.bones)
+    const probes = makeProbes(model, rest)
+    const [a, b] = ['cat', 'cow'].map((id) =>
+      settle(solve(POSES[id], rest), rest, probes, POSES[id]),
+    )
+    let now = null
+    const start = alive(a, rest, 0)
+    for (let i = 0; i < 240; i++) {
+      now = inert(now, alive(i < 5 ? a : b, rest, 0, 0.5), 1 / 60, rest)
+      const at = now.held.lL?.t ?? start.at.LeftFoot
+      expect(at.distanceTo(a.at.LeftFoot)).toBeLessThan(0.02)
+      for (const n in now.q) expect(Number.isFinite(now.q[n].w), n).toBe(true)
+    }
+    const end = alive(b, rest, 0, 0.5)
+    for (const n of ['Head', 'Spine2', 'LeftUpLeg'])
+      expect(now.q[n].angleTo(end.q[n]), n).toBeLessThan(0.02)
+  })
+  it('keeps joined palms together while the body bends', async () => {
+    globalThis.fetch = files
+    const model = await loadModel('her')
+    const rest = makeRest(model.bones)
+    const probes = makeProbes(model, rest)
+    const S = ['armsUpFront', 'sideBend'].map((id) =>
+      settle(solve(POSES[id], rest), rest, probes, POSES[id]),
+    )
+    const apart = (s) => s.at.LeftHand.distanceTo(s.at.RightHand)
+    const most = Math.max(...S.map(apart)) + 0.012
+    let now = null
+    for (let i = 0; i < 150; i++) {
+      const t = i / 60
+      const body = between(S, [0, 1.5], Math.min(1.5, t), rest, probes)
+      now = inert(now, alive(body, rest, t, 0.5), 1 / 60, rest)
+      expect(apart(stateOf({ ...now, pins: {} }, rest)), `at ${t}`).toBeLessThan(most)
+    }
+  })
 })
