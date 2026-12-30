@@ -1,75 +1,68 @@
 <template>
-  <svg
-    class="hero-figure"
-    :viewBox="box"
-    :role="label ? 'img' : null"
-    :aria-label="label || null"
-    :aria-hidden="label ? null : 'true'"
-  >
-    <path
-      v-for="(p, i) in drawing.parts"
-      :key="i"
-      :d="p.d"
-      :fill="p.w ? 'none' : colors[p.c]"
-      :stroke="p.w ? colors[p.c] : 'none'"
-      :stroke-width="p.w || 0"
-      stroke-linecap="round"
+  <View3D :options="options" :live="alive || play !== null" :turn="turn" :label="label">
+    <FlatFigure
+      :pose="shape"
+      :breath="breath"
+      :time="time"
+      :fit="fit || play !== null"
+      :look="look"
     />
-  </svg>
+  </View3D>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { useFigureColors, useSkin } from '@/composables/useSkin'
-import { useClock } from '@/composables/useClock'
-import { useGame } from '@/stores/game'
-import { SKINS } from '@/skins'
+import FlatFigure from './FlatFigure.vue'
+import View3D from './View3D.vue'
+import { useLook3d } from '@/composables/use3d'
 
+/** The player in 3D. A flat drawing of the same pose waits underneath, or stays without WebGL. */
 const props = defineProps({
   pose: { type: Object, default: null },
   breath: { type: Number, default: 0.3 },
   time: { type: Number, default: 0.6 },
-  /** Crops the drawing to the figure instead of keeping a constant scale. */
   fit: { type: Boolean, default: false },
   label: { type: String, default: '' },
-  /** Breathes and flutters on its own clock, so the page around it stays still. */
+  /** Breathes on its own clock. */
   alive: { type: Boolean, default: false },
-  /** (seconds) => ({ pose, breath }): plays a movement on the same clock. */
+  /** (seconds) => ({ pose, breath }): plays a movement. */
   play: { type: Function, default: null },
-  /** Overrides parts of the player's look: { skin, outfit, accent, tone, hair }. */
+  /** `pose` and `breath` are changed from outside many times a second. */
+  driven: { type: Boolean, default: false },
+  /** Overrides parts of the player's look: { skin, outfit, accent, tone, hair, body }. */
   look: { type: Object, default: null },
+  /** Can be rotated once unlocked. */
+  turn: { type: Boolean, default: false },
+  mat: { type: Boolean, default: false },
+  matColor: { type: String, default: undefined },
+  sway: { type: Number, default: 0 },
+  /** 'bust': head and shoulders. */
+  focus: { type: String, default: '' },
+  angle: { type: Array, default: undefined },
+  pad: { type: Number, default: undefined },
+  shift: { type: Number, default: undefined },
 })
-
-const clock = useClock(0.6, { on: props.alive || props.play !== null })
-const now = computed(() => {
-  if (props.play) return props.play(clock.value)
-  if (props.alive) return { pose: props.pose, breath: 0.5 + 0.45 * Math.sin(clock.value * 1.3) }
-  return props
-})
-
-const game = useGame()
-const { skin } = useSkin()
-const colors = useFigureColors(() => props.look)
-const drawing = computed(() =>
-  (SKINS[props.look?.skin] ?? skin.value).draw(now.value.pose, {
-    breath: now.value.breath ?? 0.3,
-    time: props.alive || props.play ? clock.value : props.time,
-    hair: props.look?.hair ?? game.profile.hair,
-  }),
-)
-const box = computed(() => {
-  if (!props.fit) return '-114 -214 228 224'
-  const w = Math.max(drawing.value.width + 30, 96)
-  const h = Math.max(drawing.value.height + 20, 72)
-  return `${(-w / 2).toFixed(0)} ${(-h + 6).toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`
-})
-</script>
-
-<style scoped>
-.hero-figure {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+const dressed = useLook3d(() => props.look)
+const shape = computed(() => (props.play ? props.play(0).pose : props.pose))
+const source = (t) => {
+  if (props.play) return props.play(t)
+  if (props.alive && !props.driven)
+    return { pose: props.pose, breath: 0.5 + 0.45 * Math.sin(t * 1.3) }
+  return { pose: props.pose, breath: props.breath }
 }
-</style>
+// a still picture is drawn again when its pose changes, a live one reads it by itself
+const still = computed(() => (props.alive || props.play ? '' : (props.pose?.id ?? '')))
+const options = computed(() => ({
+  kind: 'person',
+  look: dressed.value,
+  source,
+  still: still.value,
+  mat: props.mat,
+  matColor: props.matColor,
+  sway: props.sway,
+  focus: props.focus,
+  angle: props.angle,
+  pad: props.pad,
+  shift: props.shift,
+}))
+</script>

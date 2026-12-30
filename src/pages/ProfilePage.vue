@@ -3,7 +3,7 @@
     <section class="head" :style="{ background: scene.bg, color: scene.ink }">
       <div class="pic">
         <div class="disc" :style="{ background: scene.disc }" />
-        <HeroFigure :pose="P.standFront" fit alive class="figure" />
+        <HeroFigure :pose="P.standFront" fit alive turn :sway="14" class="figure" />
       </div>
       <div class="who">
         <h1>{{ game.profile.name || $t('me.anon') }}</h1>
@@ -171,11 +171,15 @@ const stats = computed(() => [
 }
 .pic {
   position: relative;
-  height: 180px;
+  height: 230px;
 }
 .disc {
   position: absolute;
-  inset: 15px 0;
+  left: 0;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  aspect-ratio: 1;
   border-radius: 50%;
 }
 .figure {

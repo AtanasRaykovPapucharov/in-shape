@@ -16,8 +16,8 @@
         </div>
         <div class="pic" :class="{ duel: foe }">
           <div class="disc" :style="{ background: scene.disc }" />
-          <FoeFigure v-if="foe" :n="stage" :beaten="done" class="rival" />
-          <HeroFigure v-else :pose="keyPose(mainId)" alive fit class="figure" />
+          <FoeFigure v-if="foe" :n="stage" :beaten="done" turn class="rival" />
+          <HeroFigure v-else :pose="keyPose(mainId)" alive fit turn :sway="8" class="figure" />
         </div>
       </section>
 
@@ -188,14 +188,14 @@ function start() {
 }
 .figure {
   position: absolute;
-  inset: 0 8%;
-  width: 84%;
+  inset: 0 -4%;
+  width: 108%;
   height: 100%;
 }
 .rival {
   position: absolute;
-  inset: 0 18%;
-  width: 64%;
+  inset: 0;
+  width: 100%;
   height: 100%;
 }
 .note {
@@ -222,9 +222,9 @@ function start() {
   flex: none;
   width: 92px;
   height: 64px;
-  padding: 6px;
   border-radius: 12px;
   background: var(--tile);
+  overflow: hidden;
 }
 .opens {
   margin: 0;

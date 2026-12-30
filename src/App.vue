@@ -9,8 +9,9 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/stores/settings'
 import { useGame } from '@/stores/game'
-import { PICTURES, mudraUrl } from '@/data/worlds'
-import { MUDRAS } from '@/data/rewards'
+import { pictures } from '@/data/worlds'
+import { filesFor } from '@/human/files'
+import { useLook3d } from '@/composables/use3d'
 import { saveData, whenCalm } from '@/core/calm'
 import { themeCss } from '@/core/palette'
 import { useSkin } from '@/composables/useSkin'
@@ -21,6 +22,7 @@ const { t } = useI18n()
 const settings = useSettings()
 const game = useGame()
 const { id: skin } = useSkin()
+const player = useLook3d()
 
 watchEffect(() => $q.dark.set(settings.theme === 'auto' ? 'auto' : settings.theme === 'dark'))
 const sheet = document.head.appendChild(document.createElement('style'))
@@ -57,9 +59,19 @@ function goOffline() {
       // what was loaded before the worker took over has to pass through it once more
       for (const { name } of performance.getEntriesByType('resource'))
         if (/\/assets\//.test(name)) fetch(name, { priority: 'low' }).catch(() => {})
-      for (const u of [...PICTURES, ...MUDRAS.map(mudraUrl)])
+      for (const u of [...pictures(), ...filesFor(player.value)])
         fetch(u, { priority: 'low' }).catch(() => {})
+      // every alphabet of the typeface, not only the letters seen so far
+      for (const f of document.fonts) f.load().catch(() => {})
       for (const r of router.getRoutes()) r.components?.default?.call?.()
+      for (const part of [
+        () => import('./human/stage'),
+        () => import('./human/hand'),
+        () => import('./human/foes'),
+        () => import('./human/bed'),
+        () => import('./human/stars'),
+      ])
+        part().catch(() => {})
     })
     .catch(() => {})
 }

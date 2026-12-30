@@ -16,6 +16,7 @@ export {
   symRoundedLandscape as iTrail,
   symRoundedLocalFireDepartment as iStreak,
   symRoundedLock as iLock,
+  symRoundedLockOpenRight as iUnlock,
   symRoundedMenuBook as iTip,
   symRoundedMoreVert as iDots,
   symRoundedMusicNote as iMusic,

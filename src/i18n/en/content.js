@@ -520,6 +520,9 @@ export default {
     supertonic: 'Supertonic 3 (OpenRAIL-M): the synthetic voices of the sleep guide.',
     akademi: 'Akademi: the 24 mudras of Mohiniattam and what they mean.',
     kerala: 'Cyber Kerala: names and meanings of the Kathakali mudras.',
+    makehuman: 'MakeHuman (CC0): the source models of the people and hands.',
+    three: 'three.js (MIT): draws the 3D figures on your phone.',
+    blender: 'Blender: the mountain in “40 days”.',
     musala: 'SummitPost: Musala peak, 2925 m.',
   },
 }

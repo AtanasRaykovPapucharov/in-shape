@@ -1,5 +1,9 @@
 <template>
-  <div v-if="step" class="player" :style="{ background: scene.bg, color: scene.ink }">
+  <div
+    v-if="step"
+    class="player"
+    :style="{ background: scene.bg, color: scene.ink, '--wall': scene.disc, '--dusk': scene.bg }"
+  >
     <header class="bar">
       <q-btn flat round :icon="iClose" :aria-label="$t('common.close')" @click="askLeave" />
       <div
@@ -42,26 +46,8 @@
       </div>
     </div>
 
-    <div class="stage">
-      <svg class="hill" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 58C70 22 140 40 205 34S340 6 400 40V120H0Z" :fill="scene.hill" />
-      </svg>
+    <div class="stage" :class="{ hands: mudra }">
       <div class="arena">
-        <div
-          class="disc"
-          :style="{ background: mudra ? '#14143c' : scene.disc, transform: `scale(${discScale})` }"
-        />
-        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
-          <circle cx="100" cy="100" r="97" />
-          <circle
-            cx="100"
-            cy="100"
-            r="97"
-            class="fill"
-            pathLength="1"
-            :stroke-dashoffset="1 - run.progress.value"
-          />
-        </svg>
         <BreathFlower
           v-if="step.type === 'breath' && step.id !== 'walk'"
           :level="figure.breath"
@@ -70,17 +56,10 @@
         <HandMudra
           v-if="mudra"
           :id="mudra"
+          live
+          turn
           class="palm"
           :style="{ transform: `scale(${0.88 + 0.16 * figure.breath})` }"
-        />
-        <HeroFigure
-          v-else
-          :pose="figure.pose"
-          :breath="figure.breath"
-          :time="time"
-          class="figure"
-          :class="{ near: step.type === 'breath' && step.id !== 'walk' }"
-          :label="title"
         />
         <span v-if="showHand && !mudra" class="seal"><HandMudra :id="game.profile.mudra" /></span>
         <span v-if="foe && hits" :key="hits" class="shot">
@@ -88,6 +67,20 @@
           <i v-else class="ball" />
         </span>
       </div>
+      <HeroFigure
+        v-if="!mudra"
+        :pose="figure.pose"
+        :breath="figure.breath"
+        :time="time"
+        alive
+        driven
+        fit
+        mat
+        turn
+        :mat-color="scene.bg"
+        class="figure"
+        :label="title"
+      />
     </div>
 
     <section class="panel">
@@ -263,11 +256,6 @@ const figure = computed(() => {
   from = now.pose
   return now
 })
-const discScale = computed(() =>
-  step.value.type === 'breath' && run.phase.value === 'work'
-    ? 0.78 + figure.value.breath * 0.24
-    : 1,
-)
 /** The chosen hand gesture, for techniques that leave the hands free. */
 const showHand = computed(
   () =>
@@ -463,66 +451,39 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   container-type: size;
+  background: radial-gradient(
+    ellipse 80% 66% at 50% 46%,
+    color-mix(in srgb, var(--wall) 88%, #fff),
+    color-mix(in srgb, var(--wall) 55%, var(--dusk)) 64%,
+    var(--dusk)
+  );
+  &.hands {
+    background: radial-gradient(circle at 50% 46%, #2c2f7a, #12123a 72%);
+  }
 }
 .duel + .stage {
   margin-top: 78px;
-}
-.hill {
-  position: absolute;
-  inset: auto 0 0;
-  width: 100%;
-  height: 26%;
 }
 .arena {
   position: relative;
   width: min(88cqw, 92cqh, 520px);
   aspect-ratio: 1;
 }
-.disc {
-  position: absolute;
-  inset: 6%;
-  border-radius: 50%;
-}
-.ring {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-  circle {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3;
-    opacity: 0.25;
-  }
-  .fill {
-    stroke: var(--accent);
-    stroke-width: 6;
-    stroke-linecap: round;
-    stroke-dasharray: 1;
-    opacity: 1;
-  }
-}
 .figure {
   position: absolute;
-  inset: 13% 9% 11%;
-  width: 82%;
-  height: 76%;
-  transform-origin: 50% 88%;
-  transition: transform 0.6s;
-  &.near {
-    transform: scale(1.42);
-  }
+  inset: 0;
 }
 .palm {
   position: absolute;
-  inset: 17%;
-  width: 66%;
-  height: 66%;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
 }
 .flower {
   position: absolute;
-  inset: 9%;
-  width: 82%;
-  height: 82%;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
 }
 .seal {
   position: absolute;

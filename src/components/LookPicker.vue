@@ -1,6 +1,22 @@
 <template>
   <div class="stack looks">
     <div>
+      <h3>{{ $t('me.body') }}</h3>
+      <div class="hairs two" role="radiogroup" :aria-label="$t('me.body')">
+        <button
+          v-for="b in BODIES"
+          :key="b"
+          type="button"
+          class="option"
+          role="radio"
+          :aria-checked="game.profile.body === b"
+          @click="game.profile.body = b"
+        >
+          {{ $t(`me.bodies.${b}`) }}
+        </button>
+      </div>
+    </div>
+    <div>
       <h3>{{ $t('me.outfit') }}</h3>
       <div class="dots" role="radiogroup" :aria-label="$t('me.outfit')">
         <button
@@ -90,7 +106,7 @@ import { useI18n } from 'vue-i18n'
 import { useGame } from '@/stores/game'
 import { useSkin } from '@/composables/useSkin'
 import { ACCENTS, OUTFITS } from '@/data/rewards'
-import { HAIRS, TONES } from '@/skins'
+import { BODIES, HAIRS, TONES } from '@/skins'
 import { iLock } from '@/icons'
 
 const { t } = useI18n()
@@ -152,6 +168,9 @@ const label = (group, id, day) =>
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-top: 8px;
+  &.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .option {
     justify-content: center;
     padding: 8px 4px;

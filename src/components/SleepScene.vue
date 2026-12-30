@@ -2,7 +2,9 @@
   <div class="dream">
     <AppPicture :src="worldUrl('moon')" class="moon" />
     <div class="rest">
-      <svg viewBox="-150 -90 300 130"><FigureParts :pose="P.savasana" /></svg>
+      <View3D :options="sleeper" live class="bed"
+        ><svg viewBox="-150 -90 300 130"><FigureParts :pose="P.savasana" /></svg
+      ></View3D>
       <!-- moved by the graphics card alone, so it never stutters -->
       <b v-for="i in 3" :key="i" class="z" :style="{ animationDelay: `${(i - 4) * 2}s` }">z</b>
     </div>
@@ -11,9 +13,22 @@
 
 <script setup>
 import AppPicture from './AppPicture.vue'
+import { computed } from 'vue'
 import FigureParts from './FigureParts.vue'
+import View3D from './View3D.vue'
+import { useLook3d } from '@/composables/use3d'
 import P from '@/figure/poses'
 import { worldUrl } from '@/data/worlds'
+
+const look = useLook3d()
+const sleeper = computed(() => ({
+  kind: 'person',
+  look: look.value,
+  source: (t) => ({ pose: { id: 'asleep' }, breath: 0.5 + 0.5 * Math.sin(t * 0.9) }),
+  bed: true,
+  mat: false,
+  pad: 1.02,
+}))
 </script>
 
 <style scoped>
@@ -42,6 +57,10 @@ import { worldUrl } from '@/data/worlds'
 svg {
   display: block;
   width: 100%;
+}
+.bed {
+  height: auto;
+  aspect-ratio: 1.9;
 }
 .z {
   position: absolute;

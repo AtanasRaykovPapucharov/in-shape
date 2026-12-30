@@ -1,4 +1,9 @@
 export default {
+  view3d: {
+    unlock: 'Rotate',
+    lock: 'Lock',
+    hint: 'Drag to turn. Pinch to zoom.',
+  },
   app: { name: 'In Shape', tag: 'Body, spirit, mind and sleep, plus a 40-day challenge' },
   nav: {
     home: 'Home',
@@ -275,6 +280,8 @@ export default {
     outfit: 'Top',
     accent: 'Leggings',
     tone: 'Skin',
+    body: 'Figure',
+    bodies: { her: 'Woman', him: 'Man' },
     hair: 'Hair',
     hairs: { short: 'Short', bun: 'Bun', long: 'Long', none: 'None' },
     test: 'Fitness test',
@@ -412,10 +419,10 @@ export default {
     sources: 'Sources',
     book: 'About the book',
     bookText:
-      'The poses, breathing techniques and their order follow Vasil Tosev’s practice. The descriptions are newly written and the figures were drawn for this app. The book’s advice on cleanses, fasting and stopping medication is left out on purpose. The sleep section starts from ideas in Kacper Postawski’s “Powerful Sleep”, checked against AASM, CDC and NHLBI. His advice to sleep 4 to 6 hours is not included.',
+      'The poses, breathing techniques and their order follow Vasil Tosev’s practice. The descriptions are newly written and the figures were made for this app. The book’s advice on cleanses, fasting and stopping medication is left out on purpose. The sleep section starts from ideas in Kacper Postawski’s “Powerful Sleep”, checked against AASM, CDC and NHLBI. His advice to sleep 4 to 6 hours is not included.',
     credits: 'Music, pictures and typeface',
     creditsText:
-      'Music, figures and games were made for this app. The night sky and the moon are free photos from Unsplash. The mudras, sunrise, cave, nebula, tree and geometry come from the selfpi project. The meanings of the mudras follow Akademi and Cyber Kerala; when to hold them is our own idea. The typeface is Sofia Sans, OFL licence.',
+      'The music, games, mountain and movements of the figures were made for this app. The people and hands are built from the free MakeHuman models (CC0). The night sky and the moon are free photos from Unsplash. The shapes of the mudras, the sunrise, cave, nebula, tree and geometry come from the selfpi project. The meanings of the mudras follow Akademi and Cyber Kerala; when to hold them is our own idea. The typeface is Sofia Sans, OFL licence.',
   },
   notFound: {
     title: 'No footprints here',

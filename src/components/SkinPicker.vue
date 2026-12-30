@@ -11,7 +11,7 @@
     >
       <span class="pic" :style="{ background: SKINS[s].scene[1].bg }">
         <i :style="{ background: SKINS[s].scene[1].disc }" />
-        <HeroFigure :pose="P.tree" fit alive :look="{ skin: s }" />
+        <HeroFigure :pose="P.tree" fit :look="{ skin: s }" />
       </span>
       {{ $t(`settings.skins.${s}`) }}
     </button>

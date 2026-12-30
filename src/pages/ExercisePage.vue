@@ -2,9 +2,15 @@
   <q-page>
     <TopBar :title="e ? $t(`dojo.cats.${e.cat}`) : ''" @back="$router.back()" />
     <template v-if="e">
-      <section class="show" :style="{ background: scene.bg }">
-        <div class="disc" :style="{ background: scene.disc }" />
-        <HeroFigure :pose="keyPose(id)" :play="play" class="figure" :label="$t(`ex.${id}.name`)" />
+      <section class="show studio" :style="{ '--wall': scene.disc, '--dusk': scene.bg }">
+        <HeroFigure
+          :pose="keyPose(id)"
+          :play="play"
+          mat
+          turn
+          :mat-color="scene.bg"
+          :label="$t(`ex.${id}.name`)"
+        />
       </section>
       <div class="wrap">
         <h1>{{ $t(`ex.${id}.name`) }}</h1>
@@ -92,21 +98,8 @@ function start() {
 <style lang="scss" scoped>
 .show {
   position: relative;
-  height: min(48vh, 380px);
-  display: grid;
-  place-items: center;
+  height: min(54svh, 520px);
   overflow: hidden;
-}
-.disc {
-  position: absolute;
-  height: 88%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-.figure {
-  position: absolute;
-  height: 74%;
-  width: 90%;
 }
 .alias {
   margin-top: 4px;

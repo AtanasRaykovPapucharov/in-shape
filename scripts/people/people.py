@@ -1,0 +1,191 @@
+"""Builds the two people of the app from CC0 MakeHuman data: skin, sportswear cut from the body itself, eyes, brows, lashes, hair."""
+import json, numpy as np, scipy.sparse as sp
+from human import *
+A = lambda *x: np.array(x, float)
+ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+
+def names(P): return {b['name'][10:]: i for i, b in enumerate(M['bones'])}
+BI = names(None)
+ARM = [i for n, i in BI.items() if any(k in n for k in ('ForeArm', 'Hand')) or n in ('LeftArm', 'RightArm')]
+
+def normals(pos, idx, weld=None):
+    f = np.cross(pos[idx[:, 1]] - pos[idx[:, 0]], pos[idx[:, 2]] - pos[idx[:, 0]])
+    key = np.arange(len(pos)) if weld is None else weld
+    n = np.zeros((key.max() + 1, 3))
+    for k in range(3): np.add.at(n, key[idx[:, k]], f)
+    n = n[key]; return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+def weld_of(pos):
+    _, inv = np.unique(np.round(pos, 5), axis=0, return_inverse=True); return inv.ravel()
+
+def weld_mean(a, w):
+    s = np.zeros((w.max() + 1, a.shape[1])); np.add.at(s, w, a); return (s / np.maximum(np.bincount(w, minlength=len(s)), 1)[:, None])[w]
+
+def boneweight(b, ids):
+    return (np.isin(b['j'], ids) * b['w']).sum(1)
+
+def cut(mesh, d):
+    """keeps the part of the mesh where d > 0, cutting triangles exactly along the border"""
+    idx = mesh['idx']; pos = [mesh['pos'], mesh['uv'], mesh['W'], d[:, None], mesh['nor']]
+    s = d[idx] > 0; n = s.sum(1)
+    out = [idx[n == 3]]; new = {}; extra = []; base = len(d)
+    def edge(i, j):
+        k = (min(i, j), max(i, j))
+        if k not in new:
+            t = d[k[0]] / (d[k[0]] - d[k[1]]); new[k] = base + len(extra); extra.append((k[0], k[1], t))
+        return new[k]
+    tri = []
+    for f, sf, c in zip(idx[(n > 0) & (n < 3)], s[(n > 0) & (n < 3)], n[(n > 0) & (n < 3)]):
+        r = np.argmax(sf) if c == 1 else np.argmin(sf); a, b, e = f[r], f[(r + 1) % 3], f[(r + 2) % 3]
+        if c == 1: tri.append((a, edge(a, b), edge(a, e)))
+        else: x, y = edge(a, b), edge(a, e); tri += [(x, b, e), (x, e, y)]
+    out.append(np.array(tri, int).reshape(-1, 3)); idx = np.concatenate(out)
+    e = np.array(extra); i, j, t = e[:, 0].astype(int), e[:, 1].astype(int), e[:, 2:]
+    pos = [np.concatenate([p, p[i] * (1 - t) + p[j] * t]) for p in pos]
+    use, inv = np.unique(idx, return_inverse=True)
+    pos = [p[use] for p in pos]
+    return dict(pos=pos[0], uv=pos[1], W=pos[2], d=np.maximum(pos[3][:, 0], 0), nor=pos[4], idx=inv.reshape(-1, 3))
+
+def drape(b, d, off, loose, it, reach=.03, soft=26):
+    """a cloth layer: the skin moved outwards and pulled tight over hollows"""
+    near = d > -reach
+    w = b['weld']; _, w = np.unique(w, return_inverse=True); w = w.ravel(); m = w.max() + 1
+    e = b['idx']; e = np.concatenate([e[:, [0, 1]], e[:, [1, 2]], e[:, [2, 0]]]); e = w[e]
+    G = sp.coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (m, m)).tocsr(); G.data[:] = 1
+    deg = np.asarray(G.sum(1)).ravel(); first = np.zeros(m, int); first[w[::-1]] = np.arange(len(w))[::-1]
+    p0 = b['pos'][first]; n0 = b['nor'][first]; nn = near[first]; dd = d[first]
+    lap = lambda v: (G @ v) / deg[:, None]
+    # the skin below is not kept, so the cloth may rest on a smoother body, flat over the nipples
+    s = p0.copy(); H_ = p0[:, 1].max()
+    bust = np.zeros(len(s))
+    for side in (-1, 1):
+        c = (p0[:, 0] * side > .03) & (p0[:, 0] * side < .15) & (p0[:, 1] > .68 * H_) & (p0[:, 1] < .78 * H_) & (dd > 0)
+        if not c.any(): continue
+        tip = p0[np.where(c)[0][np.argmax(p0[c, 2])]]; r = np.linalg.norm(p0 - tip, axis=1); f = (r < .027)[:, None]
+        # flat over the nipple, then rounded again
+        for _ in range(700): s = np.where(f, lap(s), s)
+        g = (r < .055)[:, None]
+        for _ in range(60): s = np.where(g, s * .4 + lap(s) * .6, s); s = np.where(g, s * 1.62 - lap(s) * .62, s)
+        bust = np.maximum(bust, ss(.075, .05, r) * ss(.0, .02, dd))
+    for _ in range(soft // 2): s = s * .5 + lap(s) * .5; s = s * 1.52 - lap(s) * .52
+    b['bust'] = np.maximum(b.get('bust', 0), bust[w])
+    k = np.maximum(ss(.05, .10, dd), bust)[:, None]; s = p0 * (1 - k) + s * k
+    nr = normals(s, w[b['idx']]); n0 = n0 * (1 - k) + nr * k; n0 /= np.linalg.norm(n0, axis=1, keepdims=True)
+    h = ((s - p0) * n0).sum(1); o = off + loose[first]; low = h + o; h = low.copy()
+    # pulled tight: heights above the body even out but never go below it
+    for _ in range(it):
+        t = p0 + n0 * h[:, None]; t = ((lap(t) - p0) * n0).sum(1); h = np.where(nn, np.maximum(h * .4 + t * .6, low - o * .25), h)
+    return (p0 + n0 * h[:, None])[w]
+
+def soften(n, w, idx, it):
+    e = np.concatenate([idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [2, 0]]]); e = w[e]; m = w.max() + 1
+    G = sp.coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (m, m)).tocsr(); G.data[:] = 1
+    a = np.zeros((m, 3)); a[w] = n
+    for _ in range(it): a = a + G @ a / 2; a /= np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-9)
+    return a[w]
+
+
+def finer(b):
+    """every triangle in four, so that borders and folds are smooth"""
+    idx = b['idx']; e = np.sort(np.concatenate([idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [2, 0]]]), 1)
+    u, inv = np.unique(e, axis=0, return_inverse=True); inv = inv.ravel(); n = len(b['pos']); m = len(idx)
+    r = {k: np.concatenate([b[k], b[k][u].mean(1)]) for k in ('pos', 'uv', 'W', 'nor')}
+    ab, bc, ca = (n + inv[:m], n + inv[m:2 * m], n + inv[2 * m:]); a, c, d = idx.T
+    r['idx'] = np.concatenate([np.stack(t, 1) for t in ((a, ab, ca), (ab, c, bc), (ca, bc, d), (ab, bc, ca))])
+    w = np.sort(b['weld'][u], 1); k = w[:, 0] * 100000 + w[:, 1]; _, kk = np.unique(k, return_inverse=True)
+    r['weld'] = np.concatenate([b['weld'], b['weld'].max() + 1 + kk.ravel()]); r['nor'] = normals(r['pos'], r['idx'], r['weld']); return r
+
+def twist_split(P, b, W):
+    """extra bones: ArmS / UpLegS (swing only, near the joint) and ForeArmT (turns with the wrist)"""
+    B = {x['name'][10:]: x for x in bones(P)}; cols = [W]
+    pos = b['pos']; out = []
+    for side in ('Left', 'Right'):
+        for bone, kid, kind in (('Arm', 'ForeArm', 's'), ('ForeArm', 'Hand', 't'), ('UpLeg', 'Leg', 's')):
+            a, c = B[side + bone]['head'], B[side + kid]['head']; ax = c - a; t = ((pos - a) @ ax) / (ax @ ax)
+            i = BI[side + bone]; k = ss(.0, .85, t) if kind == 's' else ss(.1, .95, t)
+            part = W[:, i] * ((1 - k) if kind == 's' else k)
+            W[:, i] -= part; cols.append(part[:, None]); out.append(dict(name=side + bone + ('S' if kind == 's' else 'T'), like=side + bone))
+    return np.concatenate(cols, 1), out
+
+SMILE = {'mouth-corner-puller': .62, 'mouth-elevation': .12, 'mouth-retraction': .1, 'eyebrows-left-up': .45, 'eyebrows-right-up': .45, 'eyebrows-left-inner-up': .3, 'eyebrows-right-inner-up': .3, 'eye-left-opened-up': .12, 'eye-right-opened-up': .12}
+def build(who):
+    P = shape(**LOOKS[who])
+    for n, w in SMILE.items(): add(P, 'expr/' + n, w)
+    b = body(P); b['weld'] = b['mh']; b['nor'] = normals(b['pos'], b['idx'], b['mh'])
+    W = np.zeros((len(b['pos']), len(M['bones']))); np.add.at(W, (np.arange(len(W))[:, None], b['j']), b['w']); W /= W.sum(1, keepdims=True); W = weld_mean(W, b['mh'])
+    arm = W[:, ARM].sum(1)
+    W, twist = twist_split(P, b, W); b['W'] = W
+    skinb = b; b = finer(b); b['who'] = who; arm = b['W'][:, [i for i in ARM if i < len(M['bones'])]].sum(1) + b['W'][:, [len(M['bones']) + i for i, t in enumerate(twist) if 'Arm' in t['name']]].sum(1)
+    B = {x['name'][10:]: x['head'] for x in bones(P)}; x, y, z = b['pos'].T; ax = abs(x); H = y.max()
+    hipY, kneeY, ankY = B['LeftUpLeg'][1], B['LeftLeg'][1], B['LeftFoot'][1]; shY = B['LeftArm'][1]; shX = B['LeftArm'][0]
+    waist = hipY + .1 * H
+    legs = np.where(arm > .3, -.2, 1)
+    u = H / 1.6
+    # distance along the upper arm, for sleeves
+    a = B['LeftArm']; f = B['LeftForeArm'] - a; f /= np.linalg.norm(f); along = (np.stack([ax, y, z], 1) - a) @ f
+    zf, zb = B['Neck'][2] + .07 * u, B['Neck'][2] - .06 * u; back = np.clip((zf - z) / (zf - zb), 0, 1)
+    torso = (.42 - arm) * .3
+    hem = hipY + .05 * u
+    if who == 'her':
+        scoop = shY + np.where(back < .5, -.03, .01) * u
+        neck = np.maximum(scoop - y - .9 * np.maximum(.045 * u - ax, -.02) ** 2 * 6, ax - .066 * u)
+        neck = np.minimum(neck, B['Neck'][1] + .0 * u - y + np.maximum(ax - .06 * u, 0))
+        hole = shX - .034 * u - ax + .9 * np.maximum(shY - .06 * u - y, 0)
+        top = np.minimum.reduce([y - hem, neck, hole])
+        T = drape(b, top, .0045, (.007 * ss(shY - .1, hipY, y)), 90, .1, 200)
+        bottom = np.minimum.reduce([waist - y, y - ankY - .05 * H, legs * .2, .024 - top]); keep_ = None; L = drape(b, bottom, .0036, 0 * y, 30, .1)
+    else:
+        neck = B['Neck'][1] + (-.045 + .055 * back) * u - y
+        top = np.minimum.reduce([y - hipY - .078 * u, neck, np.where(arm > .02, .125 * H - along, .3)])
+        top = np.where((arm > .5) & (along > .2 * H), -.1, top)
+        T = drape(b, top, .006, (.012 * ss(shY - .12, hipY, y)) * (arm < .3) + .010 * ss(0, .1 * H, along) * (arm > .3), 110, .1)
+        bottom = np.minimum.reduce([waist - y, y - kneeY - .045 * H, legs * .2, .024 - top]); keep_ = None; L = drape(b, bottom, .0045, .014 * ss(hipY, kneeY, y), 80, .1)
+    parts = {}
+    for n, q, d in (('top', T, top), ('bottom', L, bottom)):
+        m = dict(b, pos=q); m['nor'] = soften(normals(q, b['idx'], b['weld']), b['weld'], b['idx'], 8); parts[n] = cut(m, d)
+    chest = b['bust']; b = skinb; b['who'] = who; W = b['W']; arm = W[:, ARM].sum(1); nb = len(b['pos']); hid = ((top > .06) | (chest > .02) & (top > .012) | (bottom > (.05 if who == 'her' else .13)) | ((top > 0) & (bottom > -.04) & (y < waist)))[:nb]
+    keep = ~hid[b['idx']].all(1)
+    # no skin may come through the cloth: how far each kept point lies below it
+    seen_ = np.unique(b['idx'][keep])
+    for n_, q_, d_ in (('top', T, top), ('bottom', L, bottom)):
+        i_ = seen_[d_[:nb][seen_] > .008]; gap = ((q_[:nb][i_] - b['pos'][i_]) * b['nor'][i_]).sum(1); print(who, n_, 'cloth above skin, mm:', (gap.min() * 1000).round(1), 'points under 1 mm:', int((gap < .001).sum()), 'of', len(i_))
+    # nothing of the mouth cavity is ever seen
+    skin = dict(pos=b['pos'], uv=b['uv'], W=b['W'], nor=b['nor'], idx=b['idx'][keep])
+    use, inv = np.unique(skin['idx'], return_inverse=True); skin = {k: v[use] for k, v in skin.items() if k != 'idx'} | {'idx': inv.reshape(-1, 3)}
+    parts['skin'] = skin
+    # the optional ninja: one suit from wrist to ankle, a hood with a slit for the eyes, a sash
+    x, y, z = b['pos'].T; ax = abs(x); eye = fit(P, 'eyes-high-poly')['pos']; ey, ez = eye[:, 1].mean(), eye[:, 2].max()
+    HAND = [i for n, i in BI.items() if 'Hand' in n]; hand = W[:, HAND].sum(1)
+    slit = np.maximum(np.abs(y - ey - .002) - .0215 * u, (ez - .045 * u) - z)
+    suit = np.minimum.reduce([y - ankY - .02 * u, (.35 - hand) * .08, np.where(y > B['Neck'][1], slit, .3)])
+    Q = drape(b, suit, .0045, .004 * ss(B['Neck'][1], ey, y) + .003 * (arm > .3) + .004 * ss(hipY, kneeY, y) * (arm < .3), 26, .1, 16)
+    m = dict(b, pos=Q); m['nor'] = soften(normals(Q, b['idx'], b['weld']), b['weld'], b['idx'], 3); parts['suit'] = cut(m, suit)
+    band = np.minimum.reduce([.028 * u - np.abs(y - waist + .02 * u), .3 - ax]); Q = drape(b, band, .0125, 0 * y, 30, .1, 20)
+    m = dict(b, pos=Q); m['nor'] = soften(normals(Q, b['idx'], b['weld']), b['weld'], b['idx'], 2); parts['sash'] = cut(m, band)
+    k = ~(suit > .012)[b['idx']].all(1); s = dict(pos=b['pos'], uv=b['uv'], W=b['W'], nor=b['nor'], idx=b['idx'][k]); use, inv = np.unique(s['idx'], return_inverse=True)
+    parts['bare'] = {k_: v[use] for k_, v in s.items() if k_ != 'idx'} | {'idx': inv.reshape(-1, 3)}
+    def prox(name, key):
+        p = fit(P, name); w = np.zeros((len(p['pos']), W.shape[1])); np.add.at(w, (np.arange(len(w))[:, None], p['j']), p['w']); w /= w.sum(1, keepdims=True)
+        parts[key] = dict(pos=p['pos'], uv=p['uv'], W=w, nor=normals(p['pos'], p['idx'], weld_of(p['pos'])), idx=p['idx']); return p['meta']
+    prox('eyes-high-poly', 'eyes'); E = parts['eyes']; c = E['uv'][E['idx']].mean(1); E['idx'] = E['idx'][~((c[:, 0] > .86) & (c[:, 1] > .86))]; use, inv = np.unique(E['idx'], return_inverse=True); parts['eyes'] = {k: v[use] for k, v in E.items() if k != 'idx'} | {'idx': inv.reshape(-1, 3)}; prox('eyebrows-eyebrow001' if who == 'her' else 'eyebrows-eyebrow007', 'brows'); prox('eyelashes-eyelashes01', 'lashes')
+    hair = {'short': 'hair-short02', 'bun': 'hair-rehmanpolanski_hair_bun_brown', 'long': 'hair-ponytail01'}
+    for k, n in hair.items(): prox(n, 'hair-' + k)
+    m = parts['hair-bun']; w_ = weld_of(m['pos']); e_ = w_[np.concatenate([m['idx'][:, [0, 1]], m['idx'][:, [1, 2]]])]
+    from scipy.sparse.csgraph import connected_components
+    lab = connected_components(sp.coo_matrix((np.ones(len(e_)), (e_[:, 0], e_[:, 1])), (w_.max() + 1,) * 2), False)[1][w_]
+    hd = B['Head'] + np.array([0, .112, -.002]) * u
+    for i in range(lab.max() + 1):
+        q = lab == i
+        if m['pos'][q, 2].mean() > B['Head'][2] - .065 * u: continue
+        v = m['pos'][q] - hd; c_, s_ = np.cos(np.radians(56)), np.sin(np.radians(56))
+        m['pos'][q] = hd + np.stack([v[:, 0], v[:, 1] * c_ - v[:, 2] * s_, v[:, 1] * s_ + v[:, 2] * c_], 1)
+    m['nor'] = normals(m['pos'], m['idx'], weld_of(m['pos']))
+    bn = [dict(name=x['name'][10:], parent=x['parent'], head=x['head'].tolist(), tail=x['tail'].tolist()) for x in bones(P)]
+    return P, b, parts, bn, twist
+
+if __name__ == '__main__':
+    import os, pickle; os.makedirs('raw', exist_ok=True)
+    for who in LOOKS:
+        P, b, parts, bn, tw = build(who)
+        print(who, {k: (len(v['pos']), len(v['idx'])) for k, v in parts.items()})
+        pickle.dump((parts, bn, tw, b), open(f'raw/{who}.pkl', 'wb'))

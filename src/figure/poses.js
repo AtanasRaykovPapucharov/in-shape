@@ -194,7 +194,7 @@ const P = {
     legF: [-104, -124, -40],
   }),
 }
-P.walkB = mirror(P.walkA)
+P.walkA2 = P.walkB = mirror(P.walkA)
 
 for (const name of [
   'sideBend',
@@ -210,6 +210,7 @@ for (const name of [
 ]) {
   P[`${name}2`] = mirror(P[name])
 }
+for (const name in P) P[name].id = name === 'walkB' ? 'walkA2' : name
 
 export default P
 

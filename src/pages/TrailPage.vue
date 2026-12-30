@@ -25,7 +25,7 @@
       </div>
     </header>
 
-    <div ref="scene" class="scene" :style="{ background: skin.ridges[10] }">
+    <div ref="scene" class="scene">
       <TrailMap :done="game.done" :resting="game.waiting && !settings.freePace" @pick="pick" />
     </div>
 
@@ -104,7 +104,7 @@ const { t } = useI18n()
 const router = useRouter()
 const game = useGame()
 const settings = useSettings()
-const { skin, isNinja } = useSkin()
+const { isNinja } = useSkin()
 
 const missions = ref(false)
 const info = ref(false)
@@ -214,6 +214,12 @@ button.stat {
 }
 .scene {
   overflow: hidden;
+  // the colour of the forest, for the strips that are still loading and the ground below
+  --ground: #1c2c12;
+  background: var(--ground);
+  body.body--dark & {
+    --ground: #0b1018;
+  }
   padding-bottom: 210px;
 }
 .card {
@@ -284,7 +290,29 @@ button.stat {
   background: var(--bg);
   color: var(--ink);
 }
-@media (min-width: 960px) {
+// a phone on its side: the map on the left, the card on the right
+@media (max-height: 480px) and (min-width: 600px) {
+  .scene {
+    padding-bottom: 40px;
+    :deep(.map) {
+      margin-left: 0;
+      max-width: calc(100% - 340px);
+    }
+  }
+  .card {
+    left: auto;
+    right: 12px;
+    bottom: calc(var(--nav-h) + 12px);
+    transform: none;
+    width: 316px;
+    border-radius: 24px;
+  }
+  .locate {
+    right: 344px;
+    bottom: calc(var(--nav-h) + 16px);
+  }
+}
+@media (min-width: 960px) and (min-height: 481px) {
   .card {
     left: calc(50% + var(--nav-w) / 2);
     bottom: 24px;

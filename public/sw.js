@@ -1,6 +1,6 @@
 // Offline support. Hashed files never change, so they are served from the cache first;
 // the page itself is fetched fresh whenever there is a connection.
-const CACHE = 'forma-v4'
+const CACHE = 'forma-v5'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./'])))
@@ -28,7 +28,7 @@ const keep = async (request, response) => {
 const prune = async (cache) => {
   const keys = await cache.keys()
   const assets = keys.filter((k) => k.url.includes('/assets/'))
-  for (const k of assets.slice(0, Math.max(0, assets.length - 160))) await cache.delete(k)
+  for (const k of assets.slice(0, Math.max(0, assets.length - 200))) await cache.delete(k)
 }
 
 self.addEventListener('fetch', (e) => {
@@ -69,7 +69,7 @@ self.addEventListener('fetch', (e) => {
     )
     return
   }
-  if (/\/(assets|audio|worlds|mudras|icons)\//.test(url.pathname)) {
+  if (/\/(assets|audio|worlds|mudras|human|icons)\//.test(url.pathname)) {
     e.respondWith(
       caches.match(request).then(
         (hit) =>

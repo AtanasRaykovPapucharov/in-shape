@@ -39,6 +39,7 @@ const defaults = () => ({
     goal: 'energy',
     level: 'normal',
     conditions: [],
+    body: 'her',
     tone: 1,
     hair: 'short',
     outfit: 'base',

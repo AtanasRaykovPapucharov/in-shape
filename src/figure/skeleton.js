@@ -26,7 +26,7 @@ const move = (p, deg, len) => {
   return [p[0] + x * len, p[1] + y * len]
 }
 
-/** Expands the short authoring form into a full numeric pose. */
+/** Expands the short authoring form into a full numeric pose. The 3D person knows it by its `id`. */
 export function pose(o) {
   const arm = (a) => [a[0], a[1], a[2] ?? a[1]]
   const armN = arm(o.arm ?? o.armN)
@@ -75,6 +75,7 @@ export function mix(a, b, k) {
   if (k >= 1) return b
   const arr = (x, y) => x.map((v, i) => lerpAngle(v, y[i], k))
   return {
+    mix: [a, b, k],
     front: lerp(a.front, b.front, k),
     look: k < 0.5 ? a.look : b.look,
     t1: lerpAngle(a.t1, b.t1, k),

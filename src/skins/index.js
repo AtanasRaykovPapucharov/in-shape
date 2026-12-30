@@ -25,21 +25,6 @@ export const SKINS = {
       jade: { pants: '#1F5C50', pantsFar: '#14443B' },
       violet: { pants: '#5A4A8C', pantsFar: '#43366C' },
     },
-    sky: ['#FFE9C2', '#FFD0B0', '#F9B7A6'],
-    sun: '#FF7A5C',
-    ridges: [
-      '#D9C7D6',
-      '#B9C3D9',
-      '#93B4CB',
-      '#6E9FB6',
-      '#4E8B9D',
-      '#3B7C86',
-      '#2F6E70',
-      '#265F5C',
-      '#1E504B',
-      '#17413D',
-      '#113431',
-    ],
     scene: [
       { bg: '#1F5B55', disc: '#CDE6D8', hill: '#164641', ink: '#FFFFFF' },
       { bg: '#23707A', disc: '#D3ECEB', hill: '#195760', ink: '#FFFFFF' },
@@ -64,21 +49,6 @@ export const SKINS = {
       jade: { sash: '#2FBF8F', sashFar: '#1D9870' },
       violet: { sash: '#B07CF0', sashFar: '#8856CC' },
     },
-    sky: ['#FFDFA3', '#FFB59A', '#F09AA0'],
-    sun: '#FF5A45',
-    ridges: [
-      '#CF9DBB',
-      '#A78FC4',
-      '#8186C6',
-      '#6277B9',
-      '#4A66A8',
-      '#3A5595',
-      '#2F4682',
-      '#273A70',
-      '#1F2F5F',
-      '#182450',
-      '#121B40',
-    ],
     scene: [
       { bg: '#1B2559', disc: '#FFEFC4', hill: '#121A42', ink: '#FFFFFF' },
       { bg: '#27407E', disc: '#FFEFC4', hill: '#1C3062', ink: '#FFFFFF' },
@@ -91,4 +61,5 @@ export const SKINS = {
 
 export const TONES = ['#F7CBA8', '#E3A277', '#B97850', '#7E4D31']
 export const TONES_FAR = ['#D9A27C', '#BE7E55', '#925A39', '#5F3722']
+export const BODIES = ['her', 'him']
 export const HAIRS = ['short', 'bun', 'long', 'none']

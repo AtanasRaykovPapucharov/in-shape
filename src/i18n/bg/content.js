@@ -496,6 +496,9 @@ export default {
     supertonic: 'Supertonic 3 (OpenRAIL-M): синтезираните гласове на водача за сън.',
     akademi: 'Akademi: 24-те мудри в танца мохиниатам и какво значат.',
     kerala: 'Cyber Kerala: имената и значенията на мудрите в катхакали.',
+    makehuman: 'MakeHuman (CC0): изходните модели на хората и ръцете.',
+    three: 'three.js (MIT): рисува 3D фигурите на телефона.',
+    blender: 'Blender: планината в „40 дни“.',
     musala: 'SummitPost: връх Мусала, 2925 м.',
   },
 }

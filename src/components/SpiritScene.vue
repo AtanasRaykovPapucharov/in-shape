@@ -1,7 +1,18 @@
 <template>
   <div class="show">
     <BreathFlower :level="level" class="flower" />
-    <HeroFigure :pose="pose" :breath="level" :time="time" class="figure" />
+    <HeroFigure
+      :pose="pose"
+      :breath="level"
+      :time="time"
+      alive
+      driven
+      turn
+      :sway="10"
+      :pad="1.3"
+      :shift="-0.02"
+      class="figure"
+    />
   </div>
 </template>
 
@@ -34,7 +45,7 @@ const pose = computed(() => poseAt(props.step, time.value).pose)
 }
 .figure {
   position: absolute;
-  height: 72%;
-  bottom: 24%;
+  inset: 6% 0 2%;
+  height: auto;
 }
 </style>

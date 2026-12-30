@@ -195,12 +195,12 @@ function start() {
   line-height: 1.25;
   .pic {
     height: 132px;
-    padding: 12px 10px;
+    overflow: hidden;
     border-radius: 14px;
     background: var(--tile);
     margin-bottom: 4px;
   }
-  &.locked .pic :deep(svg) {
+  &.locked .pic :deep(.view3d) {
     opacity: 0.32;
   }
 }

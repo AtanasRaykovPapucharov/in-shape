@@ -1,19 +1,29 @@
 <template>
-  <AppPicture :src="mudraUrl(id)" class="hand" lazy />
+  <View3D :options="options" :live="live" :turn="turn" row @free="$emit('free', $event)">
+    <template #default="{ failed }"><FlatHand :id="id" :class="{ ink: !failed }" /></template>
+  </View3D>
 </template>
 
 <script setup>
-import AppPicture from './AppPicture.vue'
-import { mudraUrl } from '@/data/worlds'
+import { computed } from 'vue'
+import FlatHand from './FlatHand.vue'
+import View3D from './View3D.vue'
+import { useLook3d } from '@/composables/use3d'
 
-/** White ink on a clear background: always place it on something dark. */
-defineProps({ id: { type: String, required: true } })
+/** One of the 24 hands, in the skin colour of the player. */
+const props = defineProps({
+  id: { type: String, required: true },
+  live: { type: Boolean, default: false },
+  turn: { type: Boolean, default: false },
+  sway: { type: Number, default: 7 },
+})
+defineEmits(['free'])
+const look = useLook3d()
+const options = computed(() => ({
+  kind: 'hand',
+  hand: props.id,
+  look: { tone: look.value.tone },
+  sway: props.sway,
+  pad: 0.94,
+}))
 </script>
-
-<style scoped>
-.hand {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-</style>

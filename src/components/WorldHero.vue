@@ -9,7 +9,7 @@
       />
       <i v-if="id === 'body'" class="torch" />
     </div>
-    <div class="art" aria-hidden="true"><slot /></div>
+    <div class="art"><slot /></div>
     <div class="words">
       <h1>{{ $t(`pillars.${id}`) }}</h1>
       <p>{{ $t(`world.${id}`) }}</p>
@@ -152,10 +152,12 @@ defineProps({ id: { type: String, required: true } })
 }
 .art {
   position: absolute;
-  z-index: -2;
+  z-index: 0;
   inset: 0 0 34%;
 }
 .words {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 680px;
   margin-inline: auto;

@@ -9,6 +9,7 @@
       <div
         ref="track"
         class="track"
+        :class="{ still: free }"
         tabindex="0"
         role="group"
         :aria-label="$t('world.mudras')"
@@ -23,7 +24,13 @@
           :class="{ on: i === index }"
           @click="i === index || to(i)"
         >
-          <HandMudra v-if="near && (Math.abs(i - index) < 4 || seen.has(id))" :id="id" />
+          <HandMudra
+            v-if="near && Math.abs(i - index) < 3"
+            :id="id"
+            :live="i === index"
+            :turn="i === index"
+            @free="free = $event"
+          />
         </div>
       </div>
       <q-btn round flat :icon="iBack" class="step" :aria-label="$t('world.prev')" @click="go(-1)" />
@@ -57,10 +64,7 @@
         :aria-pressed="i === index"
         @click="pick(i)"
       >
-        <AppPicture v-if="near" :src="mudraUrl(id)" lazy class="thumb" /><span
-          v-else
-          class="thumb"
-        />
+        <span class="thumb"><HandMudra v-if="near" :id="id" /></span>
         <span v-if="all">{{ $t(`mudras.${id}.name`) }}</span>
       </button>
     </div>
@@ -68,15 +72,14 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import AppPicture from './AppPicture.vue'
 import HandMudra from './HandMudra.vue'
 import { useGame } from '@/stores/game'
 import { useSession } from '@/stores/session'
 import { reducedMotion } from '@/composables/useClock'
 import { MUDRAS } from '@/data/rewards'
-import { mudraUrl, worldUrl } from '@/data/worlds'
+import { worldUrl } from '@/data/worlds'
 import { unlockAudio } from '@/audio/engine'
 import { iBack } from '@/icons'
 
@@ -89,7 +92,8 @@ const track = ref(null)
 const strip = ref(null)
 const index = ref(Math.max(0, MUDRAS.indexOf(game.profile.mudra)))
 const current = computed(() => MUDRAS[index.value])
-const seen = reactive(new Set())
+/** The hand is unlocked for turning: the row stays where it is. */
+const free = ref(false)
 /** Nothing here is downloaded before the visitor scrolls close to it. */
 const near = ref(false)
 const sight = new IntersectionObserver(
@@ -129,7 +133,6 @@ function onScroll() {
 watch(
   index,
   (i) => {
-    for (let k = i - 3; k <= i + 3; k++) if (MUDRAS[k]) seen.add(MUDRAS[k])
     const thumb = strip.value?.children[i]
     if (thumb && !props.all)
       strip.value.scrollTo({
@@ -160,7 +163,7 @@ function practice() {
 
 <style lang="scss" scoped>
 .mudras {
-  --hand: min(66vw, 42svh, 340px);
+  --hand: min(74vw, 44svh, 380px);
   padding: 56px 0 48px;
   background: radial-gradient(circle at 50% 38%, var(--deep-2), var(--deep) 62%);
   color: #fff;
@@ -209,6 +212,9 @@ function practice() {
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   outline-offset: -4px;
+  &.still {
+    overflow-x: hidden;
+  }
   &::-webkit-scrollbar {
     display: none;
   }

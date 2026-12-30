@@ -208,7 +208,7 @@ function start() {
   }
   .pic {
     height: 128px;
-    padding: 14px;
+    overflow: hidden;
     border-radius: 14px;
     background: var(--tile);
   }

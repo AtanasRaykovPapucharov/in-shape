@@ -250,3 +250,13 @@ details > * {
     transition: none !important;
   }
 }
+
+/* the wall behind a 3D figure: lit in the middle, darker towards the corners */
+.studio {
+  background: radial-gradient(
+    ellipse 75% 62% at 50% 44%,
+    color-mix(in srgb, var(--wall) 92%, #fff),
+    color-mix(in srgb, var(--wall) 62%, var(--dusk)) 62%,
+    color-mix(in srgb, var(--wall) 22%, var(--dusk))
+  );
+}

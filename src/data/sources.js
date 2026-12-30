@@ -18,5 +18,8 @@ export const SOURCES = [
   { id: 'supertonic', url: 'https://github.com/supertone-inc/supertonic' },
   { id: 'akademi', url: 'https://www.akademi.co.uk/mudras-in-mohiniattam-part-1/' },
   { id: 'kerala', url: 'http://www.cyberkerala.com/kathakali/mudra.htm' },
+  { id: 'makehuman', url: 'https://github.com/makehumancommunity/mpfb2' },
+  { id: 'three', url: 'https://threejs.org' },
+  { id: 'blender', url: 'https://www.blender.org' },
   { id: 'musala', url: 'https://www.summitpost.org/mountain/rock/155169/musala.html' },
 ]
