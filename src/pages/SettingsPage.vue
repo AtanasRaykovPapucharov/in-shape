@@ -176,7 +176,9 @@
       </section>
       <div class="more">
         <HubLink />
-        <router-link to="/about">{{ $t('about.title') }}</router-link>
+        <router-link to="/about"
+          ><q-icon :name="iSafety" size="24px" />{{ $t('about.title') }}</router-link
+        >
       </div>
     </div>
 
@@ -228,7 +230,7 @@ import { useSettings } from '@/stores/settings'
 import { LEVELS } from '@/data/plan'
 import { TRACKS } from '@/data/rewards'
 import { playMusic, setVolume, stopMusic, unlockAudio, voiceFor } from '@/audio/engine'
-import { iLock, iMusic, iPause, iPlay } from '@/icons'
+import { iLock, iMusic, iPause, iPlay, iSafety } from '@/icons'
 
 const $q = useQuasar()
 const router = useRouter()
@@ -310,6 +312,7 @@ h1 {
   a {
     display: flex;
     align-items: center;
+    gap: 8px;
     min-height: 44px;
     color: var(--ink);
     font-weight: 650;

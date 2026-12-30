@@ -14,7 +14,7 @@
         :key="l.to"
         :to="l.to"
         class="link"
-        :class="{ on: route.path === l.to, more: l.more }"
+        :class="{ on: route.path === l.to, more: l.more, wide: l.wide }"
         :aria-label="l.more ? $t(`nav.${l.key}`) : undefined"
       >
         <q-icon v-if="l.more" :name="iDots" size="28px" class="dots" />
@@ -23,7 +23,6 @@
       </router-link>
       <!-- on a phone there is no side menu: there it stands at the end of the settings -->
       <HubLink class="to-hub" />
-      <router-link to="/about" class="about">{{ $t('about.title') }}</router-link>
     </nav>
     <q-page-container class="page-body">
       <router-view />
@@ -39,7 +38,7 @@ import HubLink from '@/components/HubLink.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import { passage } from '@/composables/usePassage'
 import { WORLDS } from '@/data/worlds'
-import { iBody, iDojo, iDots, iHome, iMind, iMoon, iSettings, iTrail } from '@/icons'
+import { iBody, iDojo, iDots, iHome, iMind, iMoon, iSafety, iSettings, iTrail } from '@/icons'
 
 const route = useRoute()
 /** The home screen and the four worlds bring their own colours. */
@@ -55,6 +54,7 @@ const links = [
   { to: '/mind', key: 'mind', icon: iMind },
   { to: '/sleep', key: 'sleep', icon: iMoon },
   { to: '/settings', key: 'settings', icon: iSettings, more: true }, // three dots on a phone
+  { to: '/about', key: 'about', icon: iSafety, wide: true }, // on a phone it ends the settings
 ]
 </script>
 
@@ -88,8 +88,7 @@ body {
   border-top: 1px solid var(--line);
 
   .brand,
-  .to-hub,
-  .about {
+  .to-hub {
     display: none;
   }
   .link {
@@ -137,6 +136,11 @@ body .main .page-body {
   padding-bottom: var(--nav-h) !important;
 }
 
+@media (max-width: 959.98px) {
+  .nav .wide {
+    display: none;
+  }
+}
 @media (min-width: 960px) {
   body {
     --nav-w: 232px;
@@ -164,25 +168,8 @@ body .main .page-body {
       display: block;
       flex: none;
       margin: auto 8px 0;
-      --gbh-link-bg: #1a1730;
-    }
-    .about {
-      display: flex;
-      flex: none;
-      align-items: center;
-      min-height: 44px;
-      margin: 6px 0 -14px;
-      padding-inline: 8px;
-      border-radius: 12px;
-      color: var(--sub);
-      font-size: 14px;
-      font-weight: 600;
-      white-space: nowrap;
-      text-decoration: none;
-      &:hover {
-        color: var(--ink);
-      }
       padding-top: 16px;
+      --gbh-link-bg: #1a1730;
     }
     .dots {
       display: none;

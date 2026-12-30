@@ -14,6 +14,7 @@ export default {
     sleep: 'Сън',
     me: 'Профил',
     settings: 'Настройки',
+    about: 'Източници и безопасност',
   },
   common: {
     day: 'Ден {n}',

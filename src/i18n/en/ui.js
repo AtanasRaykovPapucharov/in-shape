@@ -14,6 +14,7 @@ export default {
     sleep: 'Sleep',
     me: 'Profile',
     settings: 'Settings',
+    about: 'Sources & safety',
   },
   common: {
     day: 'Day {n}',
@@ -296,7 +297,7 @@ export default {
     scrolls: 'Tips',
     scrollsText: '{n} of {total} found',
     settings: 'Settings',
-    about: 'Sources and safety',
+    about: 'Sources & safety',
     anon: 'Hiker',
   },
   test: {
@@ -412,7 +413,7 @@ export default {
     lookText: 'You can change it at any time.',
   },
   about: {
-    title: 'Sources and safety',
+    title: 'Sources & safety',
     safety: 'Safety',
     safetyText: [
       'This is a movement programme, not a treatment. Do not stop or change medication without a doctor.',

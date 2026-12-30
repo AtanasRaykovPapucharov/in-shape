@@ -25,6 +25,7 @@ export {
   symRoundedPlayArrow as iPlay,
   symRoundedReplay as iReplay,
   symRoundedSelfImprovement as iDojo,
+  symRoundedHealthAndSafety as iSafety,
   symRoundedSettings as iSettings,
   symRoundedSkipNext as iNext,
   symRoundedSkipPrevious as iPrev,
