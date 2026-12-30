@@ -43,7 +43,7 @@ export function fleshy(m, amount, more) {
 const LIGHTS = ShaderChunk.lights_physical_pars_fragment
 
 /** Sport fabric: fine knit, a stitched hem, soft shine at grazing angles. */
-function fabric(color) {
+function fabric(color, low) {
   const m = new MeshStandardMaterial({
     color,
     roughness: 0.78,
@@ -56,6 +56,15 @@ function fabric(color) {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float hem;\nvarying float vHem;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHem = hem;')
+    // the lower edge of a top lies over the trousers, also where a bent hip pushes them out
+    if (low !== undefined)
+      s.vertexShader = s.vertexShader.replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        float over = .02 * (1. - smoothstep(${(low + 0.1).toFixed(3)}, ${(low + 0.24).toFixed(3)}, position.y));
+        vec4 nearer = projectionMatrix * vec4(mvPosition.xyz * (1. - over / length(mvPosition.xyz)), 1.);
+        gl_Position.z = nearer.z / nearer.w * gl_Position.w;`,
+      )
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vHem;')
       .replace(
@@ -72,7 +81,7 @@ function fabric(color) {
         #include <opaque_fragment>`,
       )
   }
-  m.customProgramCacheKey = () => 'fabric'
+  m.customProgramCacheKey = () => `fabric${low ?? ''}`
   return m
 }
 
@@ -207,7 +216,10 @@ export async function makePerson(body) {
   const browMat = flat(brows, HAIR)
   add(model.parts.brows, browMat, 'brows', false).renderOrder = 2
   add(model.parts.lashes, flat(lashes, '#241812'), 'lashes', false).renderOrder = 3
-  const top = fabric('#ff6b5e')
+  const cut = model.parts.top.attributes.position
+  let low = Infinity
+  for (let i = 0; i < cut.count; i++) low = Math.min(low, cut.getY(i))
+  const top = fabric('#ff6b5e', low)
   const bottom = fabric('#163b4d')
   clothed.push(add(model.parts.top, top, 'top'), add(model.parts.bottom, bottom, 'bottom'))
   let ninja = null

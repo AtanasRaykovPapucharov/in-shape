@@ -13,6 +13,7 @@ const LIMBS = [
   ['lR', 'Right', ['', 'UpLeg', 'Leg', 'Foot']],
 ]
 const Y = new Vector3(0, 1, 0)
+const X = new Vector3(1, 0, 0)
 const clamp = (x) => Math.max(0, Math.min(1, x))
 /** Starts and stops without a jerk, like a hand that reaches for something. */
 export const glide = (x) => {
@@ -144,13 +145,37 @@ const swing = (a, b, k) =>
 
 /** Trunk first, then the arms, the head last: nobody moves all joints at the same moment. */
 const LEAD = [
-  [/^(Hips|Spine)/, 0.05],
-  [/^(Neck|Head)/, -0.07],
+  // the back bends link by link, from the pelvis up
+  [/^Hips$/, 0.05],
+  [/^Spine$/, 0.036],
+  [/^Spine1$/, 0.016],
+  [/^Spine2$/, -0.008],
+  [/^Neck$/, -0.04],
+  [/^Head$/, -0.07],
   [/Hand./, -0.06],
   [/Arm|Hand|Shoulder/, -0.03],
 ]
 const leadOf = (n) => LEAD.find(([r]) => r.test(n))?.[1] ?? 0
 const RIGHT = /^Right(Shoulder|Arm|ForeArm|Hand)/
+/** How far a step has come: two feet never move at once, first the left, then the right. */
+const stepOf = (id, s) => glide(id[1] === 'L' ? s / 0.62 : (s - 0.38) / 0.62)
+const upOf = (q) => new Vector3(0, 1, 0).applyQuaternion(q)
+const soleDown = (q) => upOf(q).y > 0.75
+/** Turns a foot over its toes: `by` radians up with the heel (or the instep, when it lies). */
+function pitch(q, rest, side, by) {
+  const toes = rest.limb[side[0]].toe.clone().applyQuaternion(q)
+  const axis = new Vector3().crossVectors(toes, Y).negate()
+  if (axis.lengthSq() < 1e-4) return q
+  return new Quaternion().setFromAxisAngle(axis.normalize(), by).multiply(q)
+}
+function rollFoot(s, rest, goal, side, by) {
+  if (by < 1e-4) return
+  goal.q = pitch(goal.q, rest, side, by)
+  // the ankle goes up around the ball of the foot, the toes stay flat a little longer
+  goal.t.y += Math.sin(by) * 0.13 * (rest.leg / 0.7655)
+  const toe = `${side}ToeBase`
+  s.q[toe] = s.q[toe].clone().multiply(new Quaternion().setFromAxisAngle(X, -by * 0.8))
+}
 /** Palms or fingers of both hands together: such arms move as one. */
 const joined = (s) => s.at.LeftHand.distanceTo(s.at.RightHand) < 0.15
 
@@ -228,6 +253,24 @@ export function between(states, at, u, rest, probes) {
     out.at.Hips.copy(hips)
     follow(out, rest, 'Hips')
   }
+  // before a foot is lifted, the weight goes over the other one
+  if (Math.min(A.hips.y, B.hips.y) > 0.5) {
+    const off = new Vector3()
+    for (const [id, other] of [
+      ['lL', 'lR'],
+      ['lR', 'lL'],
+    ]) {
+      const [a, b, c, d] = [A.ends[id], B.ends[id], A.ends[other], B.ends[other]]
+      if (!(a.held && b.held && c.held && d.held) || a.t.distanceTo(b.t) < 0.05) continue
+      const air = Math.sin(Math.PI * clamp(id === 'lL' ? s / 0.62 : (s - 0.38) / 0.62)) ** 2
+      const stands = c.t.clone().lerp(d.t, stepOf(other, s))
+      off.x += (stands.x - hips.x) * 0.45 * air
+      off.z += (stands.z - hips.z) * 0.12 * air
+    }
+    hips.add(off)
+    out.at.Hips.copy(hips)
+    follow(out, rest, 'Hips')
+  }
   if (knees.length) {
     const off = new Vector3()
     for (const [id, side] of knees) {
@@ -258,9 +301,8 @@ export function between(states, at, u, rest, probes) {
     } else if (a.held && b.held) {
       const kneels = a.kneels && b.kneels
       const far = kneels ? 0 : a.t.distanceTo(b.t)
-      // two feet never step at once: first the left, then the right
       const step = far > 0.05
-      const k = glide(step ? (id[1] === 'L' ? s / 0.62 : (s - 0.38) / 0.62) : s)
+      const k = step ? stepOf(id, s) : glide(s)
       goal.t = a.t.clone().lerp(b.t, k)
       if (step) {
         // a sitting body only slides its feet over the floor
@@ -268,6 +310,11 @@ export function between(states, at, u, rest, probes) {
         goal.t.y += Math.min(most, far * 0.28) * Math.sin(Math.PI * k) ** 2
       }
       goal.q = a.q.clone().slerp(b.q, k)
+      if (step && !arm && soleDown(a.q) && soleDown(b.q)) {
+        // the heel comes up first and the toes last
+        const roll = 0.55 * Math.min(1, far / 0.3) * Math.sin(Math.PI * clamp(k / 0.8)) ** 2
+        rollFoot(out, rest, goal, side, roll)
+      }
       goal.n = swing(a.n, b.n, k)
       if (kneels) goal.knee = a.knee.clone().lerp(b.knee, k)
     } else {
@@ -278,6 +325,7 @@ export function between(states, at, u, rest, probes) {
       goal.t = out.at[c].clone().lerp(on.t, w)
       goal.q = out.W[c].clone().slerp(on.q, w)
       goal.n = swing(hingeOf(out, rest, limb), on.n, w)
+      if (!arm && soleDown(on.q)) rollFoot(out, rest, goal, side, 0.45 * Math.sin(Math.PI * w) ** 2)
     }
     // as straight as it is at both ends of the way, without a snap in between
     const now = moreOf(out, rest, limb)
@@ -468,12 +516,18 @@ export function settle(p, rest, probes, spec = {}) {
   }
   const onFloor = (id) => goals[id] && goals[id].t.y < 0.2
   const tips = (id) =>
-    id[0] === 'a' ? low(`hand${id[1]}`) : Math.min(low(`foot${id[1]}`), low(`toe${id[1]}`))
+    id[0] === 'a'
+      ? low(`hand${id[1]}`)
+      : Math.min(
+          low(`foot${id[1]}`),
+          low(`toe${id[1]}`),
+          // of a foot on its back the ankle lies on the floor too
+          upOf(goals[id].q).y < -0.35 ? low(`ankle${id[1]}`) : Infinity,
+        )
   const plant = () => {
     for (const id in goals) toward(s, rest, goals[id])
   }
   const lean = (bone, by) => setTurn(s, rest, bone, by.multiply(s.W[bone]))
-  const X = new Vector3(1, 0, 0)
   let kneels = false
   for (let n = 0; n < 8; n++) {
     // hands and feet come down to the floor or up from it
@@ -482,10 +536,21 @@ export function settle(p, rest, probes, spec = {}) {
         const d = tips(id)
         if (d < 0.06) goals[id].t.y -= d
       }
+    // a foot on its back lies down whole, from the instep to the toes
+    for (const id of ['lL', 'lR']) {
+      const g = goals[id]
+      if (!g || !onFloor(id) || upOf(g.q).y > -0.35) continue
+      const d = low(`toe${id[1]}`) - Math.min(low(`foot${id[1]}`), low(`ankle${id[1]}`))
+      const by = Math.max(-0.12, Math.min(0.12, (d / 0.13) * 0.6))
+      g.q = pitch(g.q, rest, g.limb[1], by)
+      // sitting between the heels: with the foot a little further back the knee comes down
+      const k = low(`knee${id[1]}`)
+      if (!spec.lies && s.hips.y < 0.2 && k > 0.004 && k < 0.08) g.t.z -= k * 0.12
+    }
     plant()
     // then the trunk; in kneeling poses it is the knees that carry it
     const seat = Math.min(low('Hips'), low('Seat'), low('Chest'))
-    const knees = Math.min(low('shinL'), low('shinR'), low('thighL'), low('thighR'))
+    const knees = Math.min(low('kneeL'), low('kneeR'))
     let d = seat < 0.075 ? seat : knees < 0.045 ? knees : 0
     // sitting on the heels the shins carry as much as the thighs
     kneels ||= knees < -0.005

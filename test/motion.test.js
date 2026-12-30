@@ -81,6 +81,21 @@ describe.each(['her', 'him'])('the body of %s', (body) => {
       expect(y, `${id}: ${part}`).toBeGreaterThan(-0.012)
     }
   })
+  it('rests on the floor with its whole weight: no knee, foot or hand hangs in the air', () => {
+    const low = (s, part) => lowest(probes, part, s.W, s.at)
+    const lying = 'prone cobra sphinx halfLocust proneWide'.split(' ')
+    const kneeling = 'allFours cat cow kneeling halfKneel birdDog hero child yogaMudra pushUp'
+    for (const id of [...lying, ...kneeling.split(' ')]) {
+      const s = place(id)
+      expect(low(s, 'toeL'), `${id}: toes`).toBeLessThan(0.01)
+      expect(low(s, 'ankleL'), `${id}: ankle`).toBeLessThan(0.012)
+      expect(low(s, 'kneeL'), `${id}: knee`).toBeLessThan(0.03)
+      if (lying.includes(id)) expect(low(s, 'Seat'), `${id}: hips`).toBeLessThan(0.04)
+    }
+    for (const id of 'allFours cat cow cobra pushUp child plank downDog'.split(' '))
+      for (const part of ['handL', 'handR'])
+        expect(low(place(id), part), `${id}: ${part}`).toBeLessThan(0.01)
+  })
   it('stays above the floor on the way from one pose to the next', () => {
     for (const a of places())
       for (const b of places()) {

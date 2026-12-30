@@ -46,7 +46,16 @@ export function makeProbes(model, rest) {
       const p = new Vector3().fromBufferAttribute(pos, i)
       // the seat hangs on the thigh bones, but it belongs to the trunk
       const part = /UpLeg/.test(main) && p.y > seatY ? 'Seat' : partOf(main)
-      ;(groups[part] ??= []).push([p, by, new Vector3().fromBufferAttribute(centre, i)])
+      const point = [p, by, new Vector3().fromBufferAttribute(centre, i)]
+      ;(groups[part] ??= []).push(point)
+      // what a kneeling body stands on: the knee itself, not the lower end of the shin
+      const side = /^(thigh|shin)([LR])$/.exec(part)?.[2]
+      if (side) {
+        const knee = rest.at[side === 'L' ? 'LeftLeg' : 'RightLeg'].y
+        const ankle = rest.at[side === 'L' ? 'LeftFoot' : 'RightFoot'].y
+        if (Math.abs(p.y - knee) < 0.11) (groups[`knee${side}`] ??= []).push(point)
+        if (p.y < ankle + 0.25 * (knee - ankle)) (groups[`ankle${side}`] ??= []).push(point)
+      }
     }
   }
   const probes = {}
