@@ -1,8 +1,12 @@
 <template>
   <section class="world" :class="id">
     <div class="photo" aria-hidden="true">
-      <img v-if="id !== 'mind'" :src="worldUrl(id)" alt="" :class="{ pan: id !== 'sleep' }" />
-      <img v-else :src="worldUrl(id)" alt="" class="turn" />
+      <AppPicture
+        :src="worldUrl(id)"
+        :preview="previewOf(id)"
+        class="shot"
+        :class="{ pan: ['body', 'spirit'].includes(id), turn: id === 'mind' }"
+      />
       <i v-if="id === 'body'" class="torch" />
     </div>
     <div class="art" aria-hidden="true"><slot /></div>
@@ -15,7 +19,8 @@
 </template>
 
 <script setup>
-import { worldUrl } from '@/data/worlds'
+import AppPicture from './AppPicture.vue'
+import { previewOf, worldUrl } from '@/data/worlds'
 
 /** A full screen: the picture, the name of the world and one thing to do. */
 defineProps({ id: { type: String, required: true } })
@@ -51,15 +56,20 @@ defineProps({ id: { type: String, required: true } })
   z-index: -3;
   inset: 0;
   overflow: hidden;
-  img {
+  .shot {
     position: absolute;
-    display: block;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: 50% 0;
+  }
+  // the waiting ring keeps clear of the figure
+  .shot :deep(.ring) {
+    top: calc(var(--head-h) + 14px);
+    width: 28px;
+    border-width: 3px;
   }
   // the camera slides along the picture and back
   .pan {
@@ -73,11 +83,16 @@ defineProps({ id: { type: String, required: true } })
     width: min(150cqw, 96%);
     width: min(150cqw, 92svh);
     height: auto;
+    aspect-ratio: 1;
     left: 50%;
     top: 36%;
     translate: -50% -50%;
     opacity: 0.42;
     animation: turn 180s linear infinite;
+    :deep(.ring) {
+      top: 50%;
+      width: 52%;
+    }
   }
 }
 @keyframes pan {

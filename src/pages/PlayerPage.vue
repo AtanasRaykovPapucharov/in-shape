@@ -1,10 +1,5 @@
 <template>
-  <div
-    v-if="step"
-    class="player"
-    :class="{ night: asleep }"
-    :style="{ background: scene.bg, color: scene.ink }"
-  >
+  <div v-if="step" class="player" :style="{ background: scene.bg, color: scene.ink }">
     <header class="bar">
       <q-btn flat round :icon="iClose" :aria-label="$t('common.close')" @click="askLeave" />
       <div
@@ -196,9 +191,7 @@ let lastCue = ''
 let from = P.mountain
 
 const stage = stageOf(session.day ?? game.current)
-const NIGHT = { bg: '#0B1030', disc: '#39447F', hill: '#070B22', ink: '#C9D2FF' }
-const asleep = session.kind === 'sleep'
-const scene = computed(() => (asleep ? NIGHT : skin.value.scene[stage - 1]))
+const scene = computed(() => skin.value.scene[stage - 1])
 const foe = session.kind === 'day' && isGuardian(session.day) ? stage : 0
 
 const run = useRunner(steps, (event, s) => {
@@ -211,10 +204,8 @@ const run = useRunner(steps, (event, s) => {
   }
   if (event === 'work') {
     lastCue = ''
-    if (!asleep) {
-      ring('bell')
-      pulse([60])
-    }
+    ring('bell')
+    pulse([60])
     guide()
   }
   if (event === 'second') {
@@ -340,11 +331,8 @@ function toggle() {
 
 function complete() {
   hush()
-  // nobody wants a gong while drifting off
-  if (!asleep) {
-    ring('finish', 0.7)
-    pulse([80, 60, 80, 60, 160])
-  }
+  ring('finish', 0.7)
+  pulse([80, 60, 80, 60, 160])
   const worked = run.worked.value
   const secs = run.secsWorked.value
   const sum = (type) => steps.reduce((a, s, i) => a + (s.type === type ? worked[i] : 0), 0)
@@ -405,13 +393,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-.night .panel {
-  background: #070b22;
-  color: #c9d2ff;
-  .sub {
-    color: #98a3d8;
-  }
 }
 .night .main {
   background: #39447f;

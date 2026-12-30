@@ -516,6 +516,8 @@ export default {
     brain: 'Review by Simons and colleagues (2016): what mind games change.',
     nightPhoto: 'Jared Evans, Unsplash: the dunes under the stars in Sleep.',
     moonPhoto: 'Tim McCartney, Unsplash: the moon.',
+    relax: 'AASM guideline (2021): relaxation is among the suggested methods for insomnia.',
+    supertonic: 'Supertonic 3 (OpenRAIL-M): the synthetic voices of the sleep guide.',
     akademi: 'Akademi: the 24 mudras of Mohiniattam and what they mean.',
     kerala: 'Cyber Kerala: names and meanings of the Kathakali mudras.',
     musala: 'SummitPost: Musala peak, 2925 m.',

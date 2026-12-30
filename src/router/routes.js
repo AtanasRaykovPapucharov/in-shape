@@ -19,6 +19,7 @@ const routes = [
     children: [
       { path: 'day/:day(\\d+)', component: () => import('@/pages/DayPage.vue') },
       { path: 'exercises/:id', component: () => import('@/pages/ExercisePage.vue') },
+      { path: 'sleep-guide', component: () => import('@/pages/SleepGuidePage.vue') },
       {
         path: 'memory',
         component: () => import('@/pages/MemoryPage.vue'),

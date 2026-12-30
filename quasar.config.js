@@ -2,6 +2,7 @@
 // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file
 
 import { defineConfig } from '#q-app'
+import firstPaint from './scripts/vite-first-paint.js'
 
 export default defineConfig((ctx) => {
   return {
@@ -11,7 +12,7 @@ export default defineConfig((ctx) => {
     // app boot file (/src/boot)
     // --> boot files are part of "main.js"
     // https://v2.quasar.dev/quasar-cli-vite/boot-files
-    boot: ['i18n', 'game'],
+    boot: ['i18n', 'game', 'reveal'],
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#css
     css: ['fonts.scss', 'app.scss'],
@@ -56,6 +57,7 @@ export default defineConfig((ctx) => {
       // vueJsx: true,
 
       vitePlugins: [
+        [firstPaint, {}, { server: false }],
         [
           '@intlify/unplugin-vue-i18n/vite',
           {

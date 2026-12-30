@@ -1,0 +1,134 @@
+{
+  "bg": {
+    "settle": [
+      ["Здравей. Денят свърши.", 3],
+      ["Сега не трябва да правиш нищо.", 4],
+      ["Настани се удобно. Намести възглавницата и се завий.", 7],
+      ["Ако искаш, остави телефона с екрана надолу. Аз ще говоря, а ти само слушай.", 5],
+      ["Затвори очи.", 6],
+      ["Ако заспиш, докато говоря, чудесно. Точно за това сме тук.", 5],
+      ["Ако не заспиш веднага, пак е добре. Ти си почиваш.", 7]
+    ],
+    "breath": [
+      ["Вдишай бавно през носа.", 4],
+      ["И издишай, още по-бавно.", 7],
+      ["Пак вдишай, спокойно.", 4],
+      ["И издишай. Пусни раменете.", 7],
+      ["Още веднъж. Вдишай.", 4],
+      ["И издишай дълго, като тиха въздишка.", 8],
+      ["Сега остави дъха на мира. Той знае какво да прави.", 7]
+    ],
+    "body": [
+      ["Ще минем бавно през тялото, от стъпалата нагоре. Не се старай. Само забелязвай.", 5],
+      ["Усети стъпалата си. Цял ден те носиха.", 4],
+      ["Позволи им да станат меки и тежки.", 8],
+      ["Топлината се качва към прасците. Те потъват в леглото.", 8],
+      ["Коленете се отпускат.", 5],
+      ["Бедрата стават тежки. Леглото ги държи.", 8],
+      ["Тазът потъва надолу. Няма какво да държиш.", 8],
+      ["Кръстът се отпуска. С всяко издишване става малко по-мек.", 9],
+      ["Коремът е мек. Повдига се и се спуска, съвсем сам.", 9],
+      ["Гърбът ляга изцяло върху матрака. Прешлен след прешлен.", 9],
+      ["Гърдите са леки. Сърцето бие спокойно.", 8],
+      ["Раменете падат далеч от ушите. Тежестта на деня се смъква от тях.", 10],
+      ["Ръцете натежават. Лактите, китките, дланите.", 8],
+      ["Пръстите се разтварят сами, един по един.", 8],
+      ["Шията е свободна. Възглавницата държи главата ти.", 8],
+      ["Челюстта се отпуска. Езикът почива.", 9],
+      ["Бузите омекват. Очите почиват в тъмното.", 9],
+      ["Челото се изглажда, сякаш някой е минал по него с топла длан.", 10],
+      ["Цялото ти тяло е тежко, топло и спокойно.", 13]
+    ],
+    "place": [
+      ["Представи си, че лежиш сред тихи дюни.", 4],
+      ["Пясъкът още пази топлината на слънцето.", 8],
+      ["Над теб има звезди. Толкова много, че няма смисъл да ги броиш.", 9],
+      ["Луната е голяма и мека. Нейната светлина те завива.", 9],
+      ["Усещаш лек вятър. Идва, когато вдишваш. Отива си, когато издишваш.", 11],
+      ["Ако дойде мисъл, не я гони. Остави я да мине, като облак.", 9],
+      ["Тя ще почака до утре. Всичко ще почака до утре.", 11],
+      ["Тук е тихо. Тук е сигурно.", 14]
+    ],
+    "drift": [
+      ["Сега ще слезем бавно по дюната. С всяка стъпка сънят е по-близо.", 6],
+      ["Десет. Стъпваш в мекия пясък.", 7],
+      ["Девет. Дъхът е бавен.", 7],
+      ["Осем. Раменете са меки.", 8],
+      ["Седем. Звездите светят тихо.", 8],
+      ["Шест. Още по-надолу.", 9],
+      ["Пет. Мислите утихват.", 9],
+      ["Четири. Топло ти е.", 10],
+      ["Три. Няма накъде да бързаш.", 11],
+      ["Две. Сънят е тук.", 12],
+      ["Едно. Отпусни се в него.", 16],
+      ["Сега можеш да спиш.", 14],
+      ["Лека нощ.", 0]
+    ]
+  },
+  "en": {
+    "settle": [
+      ["Hello. The day is over.", 3],
+      ["There is nothing you need to do now.", 4],
+      ["Make yourself comfortable. Settle your pillow and pull up the covers.", 7],
+      ["If you like, leave your phone face down. I will speak, and you just listen.", 5],
+      ["Close your eyes.", 6],
+      ["If you fall asleep while I am talking, wonderful. That is why we are here.", 5],
+      ["If sleep does not come right away, that is fine too. You are resting.", 7]
+    ],
+    "breath": [
+      ["Breathe in slowly through your nose.", 4],
+      ["And breathe out, even slower.", 7],
+      ["Breathe in again, gently.", 4],
+      ["And breathe out. Let your shoulders go.", 7],
+      ["Once more. Breathe in.", 4],
+      ["And a long breath out, like a quiet sigh.", 8],
+      ["Now leave your breath alone. It knows what to do.", 7]
+    ],
+    "body": [
+      ["We will move slowly through the body, from the feet upwards. Do not try. Only notice.", 5],
+      ["Feel your feet. They have carried you all day.", 4],
+      ["Allow them to become soft and heavy.", 8],
+      ["The warmth climbs to your calves. They sink into the bed.", 8],
+      ["Your knees let go.", 5],
+      ["Your thighs grow heavy. The bed is holding them.", 8],
+      ["Your hips sink down. There is nothing to hold up.", 8],
+      ["Your lower back loosens. With every breath out it is a little softer.", 9],
+      ["Your belly is soft. It rises and falls, all by itself.", 9],
+      ["Your back rests completely on the mattress. One small part after another.", 9],
+      ["Your chest is light. Your heart beats calmly.", 8],
+      ["Your shoulders drop away from your ears. The weight of the day slides off them.", 10],
+      ["Your arms grow heavy. Your elbows, your wrists, your palms.", 8],
+      ["Your fingers open by themselves, one by one.", 8],
+      ["Your neck is free. The pillow holds your head.", 8],
+      ["Your jaw loosens. Your tongue is resting.", 9],
+      ["Your cheeks soften. Your eyes rest in the dark.", 9],
+      ["Your forehead smooths out, as if a warm hand had passed over it.", 10],
+      ["Your whole body is heavy, warm and calm.", 13]
+    ],
+    "place": [
+      ["Imagine that you are lying among quiet dunes.", 4],
+      ["The sand still keeps the warmth of the sun.", 8],
+      ["Above you there are stars. So many that there is no point in counting them.", 9],
+      ["The moon is large and soft. Its light covers you.", 9],
+      ["You feel a light wind. It comes when you breathe in. It leaves when you breathe out.", 11],
+      ["If a thought comes, do not chase it. Let it pass, like a cloud.", 9],
+      ["It will wait until tomorrow. Everything will wait until tomorrow.", 11],
+      ["It is quiet here. It is safe here.", 14]
+    ],
+    "drift": [
+      ["Now we will walk slowly down the dune. With every step, sleep is closer.", 6],
+      ["Ten. You step into the soft sand.", 7],
+      ["Nine. Your breath is slow.", 7],
+      ["Eight. Your shoulders are soft.", 8],
+      ["Seven. The stars shine quietly.", 8],
+      ["Six. Further down.", 9],
+      ["Five. Your thoughts grow quiet.", 9],
+      ["Four. You are warm.", 10],
+      ["Three. There is nowhere to hurry.", 11],
+      ["Two. Sleep is here.", 12],
+      ["One. Let yourself sink into it.", 16],
+      ["You can sleep now.", 14],
+      ["Good night.", 0]
+    ]
+  }
+}

@@ -11,6 +11,7 @@ import { useSettings } from '@/stores/settings'
 import { useGame } from '@/stores/game'
 import { PICTURES, mudraUrl } from '@/data/worlds'
 import { MUDRAS } from '@/data/rewards'
+import { saveData, whenCalm } from '@/core/calm'
 import { themeCss } from '@/core/palette'
 import { useSkin } from '@/composables/useSkin'
 
@@ -49,8 +50,15 @@ function goOffline() {
   navigator.serviceWorker
     .register('sw.js')
     .then(() => navigator.serviceWorker.ready)
-    .then(() => {
-      for (const u of [...PICTURES, ...MUDRAS.map(mudraUrl)]) fetch(u).catch(() => {})
+    .then(async () => {
+      if (saveData()) return
+      const sw = navigator.serviceWorker
+      if (!sw.controller) await new Promise((r) => sw.addEventListener('controllerchange', r))
+      // what was loaded before the worker took over has to pass through it once more
+      for (const { name } of performance.getEntriesByType('resource'))
+        if (/\/assets\//.test(name)) fetch(name, { priority: 'low' }).catch(() => {})
+      for (const u of [...PICTURES, ...MUDRAS.map(mudraUrl)])
+        fetch(u, { priority: 'low' }).catch(() => {})
       for (const r of router.getRoutes()) r.components?.default?.call?.()
     })
     .catch(() => {})
@@ -58,8 +66,8 @@ function goOffline() {
 
 let timer = 0
 onMounted(() => {
-  if (document.readyState === 'complete') goOffline()
-  else window.addEventListener('load', goOffline, { once: true })
+  // first the visitor's own screen, then the rest
+  whenCalm(goOffline, 6000)
   wake()
   document.addEventListener('visibilitychange', wake)
   timer = setInterval(wake, 60_000)

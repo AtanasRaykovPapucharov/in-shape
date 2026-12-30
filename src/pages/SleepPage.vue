@@ -3,7 +3,7 @@
     <WorldHero id="sleep">
       <SleepScene />
       <template #action>
-        <q-btn no-caps unelevated class="btn" :label="$t('sleep.fall')" @click="fall" />
+        <q-btn no-caps unelevated class="btn" to="/sleep-guide" :label="$t('sleep.fall')" />
       </template>
     </WorldHero>
 
@@ -134,7 +134,6 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
 import MoonPhase from '@/components/MoonPhase.vue'
@@ -142,7 +141,6 @@ import SleepScene from '@/components/SleepScene.vue'
 import SleepCycles from '@/components/SleepCycles.vue'
 import WorldHero from '@/components/WorldHero.vue'
 import { useGame } from '@/stores/game'
-import { useSession } from '@/stores/session'
 import { addDays } from '@/core/dates'
 import {
   AWAKE,
@@ -156,14 +154,11 @@ import {
   toTime,
   validTime,
 } from '@/data/sleep'
-import { unlockAudio } from '@/audio/engine'
 import { iCheck, iMoon } from '@/icons'
 
 const $q = useQuasar()
 const { t, locale } = useI18n()
-const router = useRouter()
 const game = useGame()
-const session = useSession()
 
 const wake = computed({
   get: () => game.sleep.wake,
@@ -184,12 +179,6 @@ const ritual = computed(() =>
 const cheer = (xp) =>
   xp && $q.notify({ message: `+${t('common.xp', { n: xp })}`, color: 'positive', timeout: 1200 })
 const tick = (id) => cheer(game.toggleRitual(id))
-
-function fall() {
-  unlockAudio()
-  session.sleep()
-  router.push('/train')
-}
 
 const logged = computed(() => game.sleep.log[game.today] ?? null)
 const slept = ref(logged.value?.hours ?? 7.5)

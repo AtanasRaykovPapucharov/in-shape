@@ -1,5 +1,13 @@
 <template>
   <q-layout view="hhh lpr fff" class="main" :class="world">
+    <div
+      v-if="passage.id"
+      class="passage"
+      :class="[`w-${passage.id}`, { on: passage.on }]"
+      aria-hidden="true"
+    >
+      <img v-if="passage.picture" :src="passage.picture" alt="" />
+    </div>
     <AppHeader :solid="!world" />
     <nav class="nav" :aria-label="$t('app.name')">
       <router-link class="brand" to="/"><AppLogo /></router-link>
@@ -8,8 +16,10 @@
         :key="l.to"
         :to="l.to"
         class="link"
-        :class="{ on: route.path === l.to, wide: l.wide }"
+        :class="{ on: route.path === l.to, more: l.more }"
+        :aria-label="l.more ? $t(`nav.${l.key}`) : undefined"
       >
+        <q-icon v-if="l.more" :name="iDots" size="28px" class="dots" />
         <q-icon :name="l.icon" size="26px" />
         <span>{{ $t(`nav.${l.key}`) }}</span>
       </router-link>
@@ -25,8 +35,9 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import AppLogo from '@/components/AppLogo.vue'
+import { passage } from '@/composables/usePassage'
 import { WORLDS } from '@/data/worlds'
-import { iBody, iDojo, iHome, iMind, iMoon, iSettings, iTrail } from '@/icons'
+import { iBody, iDojo, iDots, iHome, iMind, iMoon, iSettings, iTrail } from '@/icons'
 
 const route = useRoute()
 /** The home screen and the four worlds bring their own colours. */
@@ -41,11 +52,33 @@ const links = [
   { to: '/spirit', key: 'spirit', icon: iDojo },
   { to: '/mind', key: 'mind', icon: iMind },
   { to: '/sleep', key: 'sleep', icon: iMoon },
-  { to: '/settings', key: 'settings', icon: iSettings, wide: true }, // phones reach it from the profile
+  { to: '/settings', key: 'settings', icon: iSettings, more: true }, // three dots on a phone
 ]
 </script>
 
 <style lang="scss">
+/* the soft change between home and a world; the menu and the header stay above it */
+.passage {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  background: var(--shade) !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease-in-out;
+  &.on {
+    opacity: 1;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+    filter: blur(14px) brightness(0.8);
+    transform: scale(1.1);
+  }
+}
+
 body {
   --nav-h: calc(64px + env(safe-area-inset-bottom));
   --head-h: calc(66px + env(safe-area-inset-top));
@@ -63,11 +96,8 @@ body {
   .brand {
     display: none;
   }
-  .link.wide {
-    display: none;
-  }
   .link {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
     display: grid;
     place-content: center;
@@ -91,6 +121,15 @@ body {
         background: var(--accent);
         color: var(--on-accent);
       }
+    }
+  }
+  .more {
+    flex: 0 0 44px;
+    .dots {
+      padding-inline: 5px;
+    }
+    > :not(.dots) {
+      display: none;
     }
   }
 }
@@ -124,8 +163,13 @@ body .main .page-body {
       margin: 0 8px 28px;
       color: var(--ink);
     }
-    .link,
-    .link.wide {
+    .dots {
+      display: none;
+    }
+    .more > :not(.dots) {
+      display: inline-flex;
+    }
+    .link {
       flex: none;
       display: flex;
       align-items: center;

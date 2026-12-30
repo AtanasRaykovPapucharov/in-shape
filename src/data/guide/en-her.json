@@ -1,0 +1,99 @@
+{
+  "length": 681.8,
+  "lines": [
+    [7.0, 8.9, "settle", "Hello. The day is over."],
+    [11.6, 13.6, "settle", "There is nothing you need to do now."],
+    [17.2, 22.1, "settle", "Make yourself comfortable. Settle your pillow and pull up the covers."],
+    [
+      28.4,
+      33.8,
+      "settle",
+      "If you like, leave your phone face down. I will speak, and you just listen."
+    ],
+    [38.3, 39.4, "settle", "Close your eyes."],
+    [
+      44.8,
+      50.2,
+      "settle",
+      "If you fall asleep while I am talking, wonderful. That is why we are here."
+    ],
+    [54.7, 59.6, "settle", "If sleep does not come right away, that is fine too. You are resting."],
+    [65.9, 67.9, "breath", "Breathe in slowly through your nose."],
+    [71.5, 73.4, "breath", "And breathe out, even slower."],
+    [79.7, 81.2, "breath", "Breathe in again, gently."],
+    [84.8, 87.6, "breath", "And breathe out. Let your shoulders go."],
+    [93.9, 95.5, "breath", "Once more. Breathe in."],
+    [99.1, 101.6, "breath", "And a long breath out, like a quiet sigh."],
+    [108.8, 112.1, "breath", "Now leave your breath alone. It knows what to do."],
+    [
+      118.4,
+      125.0,
+      "body",
+      "We will move slowly through the body, from the feet upwards. Do not try. Only notice."
+    ],
+    [129.5, 132.6, "body", "Feel your feet. They have carried you all day."],
+    [136.2, 138.4, "body", "Allow them to become soft and heavy."],
+    [145.6, 149.4, "body", "The warmth climbs to your calves. They sink into the bed."],
+    [156.6, 157.8, "body", "Your knees let go."],
+    [162.3, 165.6, "body", "Your thighs grow heavy. The bed is holding them."],
+    [172.8, 176.2, "body", "Your hips sink down. There is nothing to hold up."],
+    [183.4, 188.3, "body", "Your lower back loosens. With every breath out it is a little softer."],
+    [196.4, 200.7, "body", "Your belly is soft. It rises and falls, all by itself."],
+    [
+      208.8,
+      214.2,
+      "body",
+      "Your back rests completely on the mattress. One small part after another."
+    ],
+    [222.3, 225.2, "body", "Your chest is light. Your heart beats calmly."],
+    [
+      232.4,
+      238.1,
+      "body",
+      "Your shoulders drop away from your ears. The weight of the day slides off them."
+    ],
+    [247.1, 251.4, "body", "Your arms grow heavy. Your elbows, your wrists, your palms."],
+    [258.6, 261.7, "body", "Your fingers open by themselves, one by one."],
+    [268.9, 272.0, "body", "Your neck is free. The pillow holds your head."],
+    [279.2, 282.0, "body", "Your jaw loosens. Your tongue is resting."],
+    [290.1, 293.3, "body", "Your cheeks soften. Your eyes rest in the dark."],
+    [301.4, 306.0, "body", "Your forehead smooths out, as if a warm hand had passed over it."],
+    [315.0, 317.8, "body", "Your whole body is heavy, warm and calm."],
+    [329.5, 332.2, "place", "Imagine that you are lying among quiet dunes."],
+    [335.8, 338.4, "place", "The sand still keeps the warmth of the sun."],
+    [
+      345.6,
+      350.8,
+      "place",
+      "Above you there are stars. So many that there is no point in counting them."
+    ],
+    [358.9, 362.3, "place", "The moon is large and soft. Its light covers you."],
+    [
+      370.4,
+      376.2,
+      "place",
+      "You feel a light wind. It comes when you breathe in. It leaves when you breathe out."
+    ],
+    [386.1, 390.6, "place", "If a thought comes, do not chase it. Let it pass, like a cloud."],
+    [398.7, 403.5, "place", "It will wait until tomorrow. Everything will wait until tomorrow."],
+    [413.4, 415.8, "place", "It is quiet here. It is safe here."],
+    [
+      428.4,
+      433.7,
+      "drift",
+      "Now we will walk slowly down the dune. With every step, sleep is closer."
+    ],
+    [439.1, 441.5, "drift", "Ten. You step into the soft sand."],
+    [447.8, 449.9, "drift", "Nine. Your breath is slow."],
+    [456.2, 458.3, "drift", "Eight. Your shoulders are soft."],
+    [465.5, 467.8, "drift", "Seven. The stars shine quietly."],
+    [475.0, 476.7, "drift", "Six. Further down."],
+    [484.8, 487.0, "drift", "Five. Your thoughts grow quiet."],
+    [495.1, 496.9, "drift", "Four. You are warm."],
+    [505.9, 508.1, "drift", "Three. There is nowhere to hurry."],
+    [518.0, 519.7, "drift", "Two. Sleep is here."],
+    [530.5, 532.8, "drift", "One. Let yourself sink into it."],
+    [547.2, 548.4, "drift", "You can sleep now."],
+    [561.0, 561.8, "drift", "Good night."]
+  ]
+}

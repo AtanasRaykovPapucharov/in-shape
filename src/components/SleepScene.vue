@@ -1,33 +1,19 @@
 <template>
   <div class="dream">
-    <img :src="worldUrl('moon')" alt="" class="moon" />
-    <svg
-      viewBox="-150 -90 300 130"
-      class="rest"
-      :style="{ transform: `translateY(${6 * Math.sin(time * 0.8)}px)` }"
-    >
-      <FigureParts :pose="P.savasana" :time="time" />
-      <text
-        v-for="i in 3"
-        :key="i"
-        :x="-78 - i * 9 + 4 * Math.sin(time + i)"
-        :y="-26 - i * 19 - ((time * 6) % 12)"
-        :font-size="12 + i * 5"
-        :opacity="0.95 - i * 0.2"
-      >
-        z
-      </text>
-    </svg>
+    <AppPicture :src="worldUrl('moon')" class="moon" />
+    <div class="rest">
+      <svg viewBox="-150 -90 300 130"><FigureParts :pose="P.savasana" /></svg>
+      <!-- moved by the graphics card alone, so it never stutters -->
+      <b v-for="i in 3" :key="i" class="z" :style="{ animationDelay: `${(i - 4) * 2}s` }">z</b>
+    </div>
   </div>
 </template>
 
 <script setup>
+import AppPicture from './AppPicture.vue'
 import FigureParts from './FigureParts.vue'
-import { useClock } from '@/composables/useClock'
 import P from '@/figure/poses'
 import { worldUrl } from '@/data/worlds'
-
-const time = useClock(0.6, { fps: 24 })
 </script>
 
 <style scoped>
@@ -40,8 +26,9 @@ const time = useClock(0.6, { fps: 24 })
   left: 50%;
   top: 14%;
   width: min(46cqw, 26svh);
-  height: auto;
+  aspect-ratio: 1;
   translate: -50% 0;
+  overflow: visible;
   filter: drop-shadow(0 0 34px rgb(255 214 140 / 0.5));
 }
 .rest {
@@ -50,10 +37,67 @@ const time = useClock(0.6, { fps: 24 })
   bottom: 2%;
   width: min(92cqw, 520px);
   translate: -50% 0;
+  animation: float 8s ease-in-out infinite alternate;
 }
-text {
-  fill: #fff;
+svg {
+  display: block;
+  width: 100%;
+}
+.z {
+  position: absolute;
+  left: 21%;
+  bottom: 48%;
+  color: #fff;
   font-family: var(--display);
   font-weight: 800;
+  font-size: 44px;
+  line-height: 1;
+  opacity: 0;
+  will-change: transform, translate, opacity;
+  animation:
+    rise 6s linear infinite,
+    sway 1.8s ease-in-out infinite alternate;
+}
+@keyframes float {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.3);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-84px) scale(1);
+  }
+}
+@keyframes sway {
+  from {
+    translate: 4px 0;
+  }
+  to {
+    translate: -9px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rest,
+  .z {
+    animation: none;
+  }
+  .z:nth-of-type(2) {
+    opacity: 0.8;
+    transform: translate(-6px, -20px) scale(0.6);
+  }
 }
 </style>

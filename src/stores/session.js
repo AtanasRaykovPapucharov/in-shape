@@ -45,11 +45,6 @@ export const useSession = defineStore('session', {
         { back: `/exercises/${id}` },
       )
     },
-    /** Falling asleep: long exhales, then a slow walk through the body. */
-    sleep() {
-      const steps = [breathStep('longExhale', 300), ...exerciseSteps('savasana', { secs: 600 })]
-      this.begin('sleep', steps, { back: '/sleep' })
-    },
     breath(id, secs, kind = 'breath') {
       const steps = [breathStep(id, secs, stageOf(useGame().current))]
       this.begin(kind, steps, { back: kind === 'mudra' ? '/mind' : '/spirit' })

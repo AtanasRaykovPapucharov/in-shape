@@ -172,6 +172,7 @@ export default {
     pattern: 'Rhythm',
   },
   home: {
+    title: 'Your personal 40-⁠day challenge',
     today: 'Today',
     cared: 'cared for today',
     dayOf: 'Day {n} of 40',
@@ -227,6 +228,26 @@ export default {
     awake: 'When sleep will not come',
     doctor:
       'If you sleep badly for more than a few weeks, snore loudly or stop breathing in your sleep, talk to a doctor. Do not stop sleep medication without one.',
+  },
+  guide: {
+    text: 'A warm voice leads you for about 10 minutes: settling in, a few slow breaths out, relaxing the body from the feet to the forehead, a quiet place and a walk down into sleep. After that only soft music remains and fades by itself.',
+    voice: 'Voice',
+    her: 'Female',
+    him: 'Male',
+    tip: 'Leave your phone face down. The voice goes on when the screen is locked.',
+    start: 'I am in bed',
+    back: 'Previous sentence',
+    forward: 'Next sentence',
+    left: '{n} min left',
+    night: 'Good night.',
+    failed: 'The recording did not load. Check the connection and try again.',
+    parts: {
+      settle: 'Settle in',
+      breath: 'Breath',
+      body: 'The body lets go',
+      place: 'A quiet place',
+      drift: 'Down into sleep',
+    },
   },
   memory: {
     title: 'Memory',

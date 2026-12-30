@@ -5,7 +5,7 @@
       <p>{{ $t('world.mudrasText') }}</p>
     </header>
     <div class="show">
-      <img :src="worldUrl('mind')" class="stars" alt="" loading="lazy" decoding="async" />
+      <img v-if="near" :src="worldUrl('mind')" class="stars" alt="" decoding="async" />
       <div
         ref="track"
         class="track"
@@ -23,7 +23,7 @@
           :class="{ on: i === index }"
           @click="i === index || to(i)"
         >
-          <HandMudra v-if="Math.abs(i - index) < 4 || seen.has(id)" :id="id" />
+          <HandMudra v-if="near && (Math.abs(i - index) < 4 || seen.has(id))" :id="id" />
         </div>
       </div>
       <q-btn round flat :icon="iBack" class="step" :aria-label="$t('world.prev')" @click="go(-1)" />
@@ -57,7 +57,10 @@
         :aria-pressed="i === index"
         @click="pick(i)"
       >
-        <img :src="mudraUrl(id)" alt="" loading="lazy" decoding="async" width="56" height="56" />
+        <AppPicture v-if="near" :src="mudraUrl(id)" lazy class="thumb" /><span
+          v-else
+          class="thumb"
+        />
         <span v-if="all">{{ $t(`mudras.${id}.name`) }}</span>
       </button>
     </div>
@@ -67,6 +70,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import AppPicture from './AppPicture.vue'
 import HandMudra from './HandMudra.vue'
 import { useGame } from '@/stores/game'
 import { useSession } from '@/stores/session'
@@ -86,6 +90,16 @@ const strip = ref(null)
 const index = ref(Math.max(0, MUDRAS.indexOf(game.profile.mudra)))
 const current = computed(() => MUDRAS[index.value])
 const seen = reactive(new Set())
+/** Nothing here is downloaded before the visitor scrolls close to it. */
+const near = ref(false)
+const sight = new IntersectionObserver(
+  ([e]) => {
+    if (!e.isIntersecting) return
+    near.value = true
+    sight.disconnect()
+  },
+  { rootMargin: '500px' },
+)
 const last = MUDRAS.length - 1
 
 const smoothly = (on) => (on && !reducedMotion() ? 'smooth' : 'auto')
@@ -127,8 +141,14 @@ watch(
 )
 // turning the phone changes the size of the hands, the chosen one stays in the middle
 const resize = new ResizeObserver(() => to(index.value, false))
-onMounted(() => resize.observe(track.value))
-onBeforeUnmount(() => resize.disconnect())
+onMounted(() => {
+  resize.observe(track.value)
+  sight.observe(track.value)
+})
+onBeforeUnmount(() => {
+  resize.disconnect()
+  sight.disconnect()
+})
 
 function practice() {
   unlockAudio()
@@ -292,10 +312,10 @@ dd {
     cursor: pointer;
     transition: opacity 0.2s;
   }
-  img {
+  .thumb {
     display: block;
     width: 100%;
-    height: auto;
+    aspect-ratio: 1;
   }
   button[aria-pressed='true'] {
     opacity: 1;
@@ -313,7 +333,7 @@ dd {
       padding: 8px 2px 10px;
       opacity: 0.85;
     }
-    img {
+    .thumb {
       width: 72%;
       margin: 0 auto 6px;
     }

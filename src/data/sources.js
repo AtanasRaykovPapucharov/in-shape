@@ -14,6 +14,8 @@ export const SOURCES = [
   { id: 'brain', url: 'https://www.psychologicalscience.org/publications/brain-training.html' },
   { id: 'nightPhoto', url: 'https://unsplash.com/photos/Wwg1TzCuV9E' },
   { id: 'moonPhoto', url: 'https://unsplash.com/photos/9T-ECH-1Tj0' },
+  { id: 'relax', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7853203' },
+  { id: 'supertonic', url: 'https://github.com/supertone-inc/supertonic' },
   { id: 'akademi', url: 'https://www.akademi.co.uk/mudras-in-mohiniattam-part-1/' },
   { id: 'kerala', url: 'http://www.cyberkerala.com/kathakali/mudra.htm' },
   { id: 'musala', url: 'https://www.summitpost.org/mountain/rock/155169/musala.html' },

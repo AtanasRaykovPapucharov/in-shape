@@ -32,7 +32,7 @@ const ready = computed(() => !game.finished && (!game.waiting || settings.freePa
 <style lang="scss" scoped>
 .ch {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 .road {
   display: grid;
@@ -41,8 +41,13 @@ const ready = computed(() => !game.finished && (!game.waiting || settings.freePa
   text-decoration: none;
 }
 .display {
-  font-size: 40px;
+  font-size: 30px;
   line-height: 1;
+}
+@media (max-height: 740px) and (max-width: 759px) {
+  .display {
+    font-size: 23px;
+  }
 }
 /* forty steps; the walked ones light up in all colours */
 .days {

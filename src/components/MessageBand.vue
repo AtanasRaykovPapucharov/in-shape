@@ -1,6 +1,7 @@
 <template>
   <!-- See, Smile, Play, Love, Be -->
-  <section class="band" :style="{ backgroundImage: `url(${worldUrl('tree')})` }">
+  <section class="band">
+    <AppPicture :src="worldUrl('tree')" :preview="previewOf('tree')" lazy class="tree" />
     <div class="words" role="tablist" :aria-label="$t('home.messages')">
       <button
         v-for="m in QUESTS.spirit"
@@ -22,7 +23,8 @@
 import { ref } from 'vue'
 import { useGame } from '@/stores/game'
 import { QUESTS } from '@/data/rewards'
-import { worldUrl } from '@/data/worlds'
+import AppPicture from './AppPicture.vue'
+import { previewOf, worldUrl } from '@/data/worlds'
 
 const game = useGame()
 const on = ref(game.todayQuests.find((q) => QUESTS.spirit.includes(q.id))?.id ?? 'see')
@@ -36,8 +38,6 @@ const on = ref(game.todayQuests.find((q) => QUESTS.spirit.includes(q.id))?.id ??
   flex-direction: column;
   justify-content: flex-end;
   padding: 0 20px 44px;
-  background-size: cover;
-  background-position: 50% 0;
   color: #fff;
   text-align: center;
   isolation: isolate;
@@ -48,6 +48,13 @@ const on = ref(game.todayQuests.find((q) => QUESTS.spirit.includes(q.id))?.id ??
     inset: 0;
     background: linear-gradient(transparent 30%, rgb(24 8 2 / 0.9) 78%);
   }
+}
+.tree {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  object-fit: cover;
+  object-position: 50% 0;
 }
 .words {
   display: flex;

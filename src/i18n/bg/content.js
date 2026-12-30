@@ -492,6 +492,8 @@ export default {
     brain: 'Преглед на Саймънс и колеги (2016): какво променят игрите за ума.',
     nightPhoto: 'Jared Evans, Unsplash: дюните под звездите в „Сън“.',
     moonPhoto: 'Tim McCartney, Unsplash: луната.',
+    relax: 'Насоки на AASM (2021): релаксацията е сред препоръчваните методи при безсъние.',
+    supertonic: 'Supertonic 3 (OpenRAIL-M): синтезираните гласове на водача за сън.',
     akademi: 'Akademi: 24-те мудри в танца мохиниатам и какво значат.',
     kerala: 'Cyber Kerala: имената и значенията на мудрите в катхакали.',
     musala: 'SummitPost: връх Мусала, 2925 м.',

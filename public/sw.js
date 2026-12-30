@@ -1,6 +1,6 @@
 // Offline support. Hashed files never change, so they are served from the cache first;
 // the page itself is fetched fresh whenever there is a connection.
-const CACHE = 'forma-v3'
+const CACHE = 'forma-v4'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./'])))
@@ -34,12 +34,32 @@ const prune = async (cache) => {
 self.addEventListener('fetch', (e) => {
   const { request } = e
   const url = new URL(request.url)
-  if (
-    request.method !== 'GET' ||
-    url.origin !== self.location.origin ||
-    request.headers.has('range')
-  )
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return
+
+  // players ask for parts of a recording: cut them from the stored file when there is one
+  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') ?? '')
+  if (request.headers.has('range')) {
+    if (range && /\/audio\//.test(url.pathname))
+      e.respondWith(
+        caches.match(url.href).then(async (hit) => {
+          if (!hit) return fetch(request)
+          const all = await hit.blob()
+          const from = Number(range[1])
+          const to = Math.min(all.size - 1, range[2] ? Number(range[2]) : all.size - 1)
+          if (from > to) return new Response(null, { status: 416 })
+          return new Response(all.slice(from, to + 1), {
+            status: 206,
+            headers: {
+              'Content-Type': hit.headers.get('Content-Type') ?? 'audio/mpeg',
+              'Content-Length': String(to - from + 1),
+              'Content-Range': `bytes ${from}-${to}/${all.size}`,
+              'Accept-Ranges': 'bytes',
+            },
+          })
+        }),
+      )
     return
+  }
 
   if (request.mode === 'navigate') {
     e.respondWith(

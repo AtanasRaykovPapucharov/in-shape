@@ -17,6 +17,7 @@ export {
   symRoundedLocalFireDepartment as iStreak,
   symRoundedLock as iLock,
   symRoundedMenuBook as iTip,
+  symRoundedMoreVert as iDots,
   symRoundedMusicNote as iMusic,
   symRoundedMyLocation as iLocate,
   symRoundedPause as iPause,

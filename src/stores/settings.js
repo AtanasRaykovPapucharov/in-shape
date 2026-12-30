@@ -12,6 +12,7 @@ const defaults = () => ({
   music: true,
   volume: 0.5,
   voice: true,
+  guideVoice: 'her', // her | him, the voice that leads into sleep
   cues: true,
   haptics: true,
   freePace: false,
