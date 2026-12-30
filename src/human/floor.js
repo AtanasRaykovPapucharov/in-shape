@@ -64,7 +64,7 @@ export function makeProbes(model, rest) {
   const probes = { surface: makeSurface(surface, rest) }
   for (const part in groups) {
     const list = groups[part]
-    const want = /^[A-Z]/.test(part) ? 40 : /hand/.test(part) ? 26 : 18
+    const want = /^[A-Z]/.test(part) ? 40 : /hand|shin|foot|thigh/.test(part) ? 26 : 18
     // the outermost points first: each new one is the farthest from those already taken
     const far = list.map(() => Infinity)
     let pick = 0

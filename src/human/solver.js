@@ -269,7 +269,8 @@ export function solve(spec, rest) {
     }
     chain(`${side}Hand`, `${side}ForeArm`, hand)
     bendFingers(rest, s, a.g ?? 'relax', local)
-    if (a.h && !a.free) pins[`a${s}`] = { t: at[`${side}Hand`].clone(), q: hand, pole }
+    if (a.h && !a.free)
+      pins[`a${s}`] = { t: at[`${side}Hand`].clone(), q: hand, pole, rests: a.rests }
 
     // ---- leg
     const ownL = spec[`l${s}`]
@@ -277,7 +278,17 @@ export function solve(spec, rest) {
     const g = ownL ?? spec.l
     const vl = (v) => V([v[0] * ml, v[1], v[2]]).normalize()
     chain(`${side}UpLeg`, 'Hips', W.Hips)
-    const kp = g.k ? vl(g.k) : g.a && g.t ? vl(g.t) : new Vector3(0, 0, 1).applyQuaternion(pel)
+    // the knee points where the front of the pelvis goes when the thigh is lifted from standing
+    const lifted = () =>
+      new Vector3(0, 0, 1)
+        .applyQuaternion(pel)
+        .applyQuaternion(
+          new Quaternion().setFromUnitVectors(
+            new Vector3(0, -1, 0).applyQuaternion(pel),
+            vl(g.th ?? [0, -1, 0]),
+          ),
+        )
+    const kp = g.k ? vl(g.k) : g.a && g.t ? vl(g.t) : lifted()
     let th
     let sh
     if (g.a)
@@ -332,11 +343,12 @@ export function mirrored(p) {
   for (const n in p.q) q[other(n)] = flip(p.q[n])
   const pins = {}
   for (const n in p.pins) {
-    const { t, q: r, pole } = p.pins[n]
+    const { t, q: r, pole, rests } = p.pins[n]
     pins[n[0] + (n[1] === 'L' ? 'R' : 'L')] = {
       t: new Vector3(-t.x, t.y, t.z),
       q: flip(r),
       pole: new Vector3(-pole.x, pole.y, pole.z),
+      rests,
     }
   }
   return { hips: new Vector3(-p.hips.x, p.hips.y, p.hips.z), q, pins }

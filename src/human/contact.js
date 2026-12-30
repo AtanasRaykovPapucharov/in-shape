@@ -79,13 +79,13 @@ const REACH = 0.23 ** 2
  * A part of the body in the pose `s`, as numbers: place and way out of every point near one of the
  * places in `by`, and which point it is.
  */
-function posed(points, s, by) {
+function posed(points, s, by, reach = REACH) {
   const a = []
   const which = []
   points.forEach((x, i) => {
     // roughly first, with one bone: most of the body is far away
     p.copy(x.from).applyQuaternion(s.W[x.main]).add(s.at[x.main])
-    if (by.every((c) => c.distanceToSquared(p) > REACH)) return
+    if (by.every((c) => c.distanceToSquared(p) > reach)) return
     follow(x, s.W, s.at, p)
     v.copy(x.n).applyQuaternion(q)
     a.push(p.x, p.y, p.z, v.x, v.y, v.z)
@@ -199,6 +199,64 @@ export function pushOf(s, side, parts, points, soft = 0.003) {
   if (all) sum.hand.divideScalar(all)
   if (arm) sum.elbow.divideScalar(arm)
   if (span) sum.turn.divideScalar(span)
+  return sum
+}
+
+/** How far above a leg the hand of a side is held, or 0 if it does not lie over one. */
+export function gapOf(s, probes, side, parts) {
+  let gap = 0.12
+  const at = new Vector3()
+  for (const x of probes[`hand${side[0]}`]) {
+    follow(x, s.W, s.at, at)
+    for (const [name, a] of parts) {
+      if (name === 'trunk') continue
+      const d = -depth(a, at)
+      if (d < gap && way.y > 0.6) gap = d
+    }
+  }
+  return gap < 0.12 ? gap : 0
+}
+
+/** The other leg where the leg of a side could touch it. */
+export function beside(s, surface, side) {
+  const other = side === 'Left' ? 'Right' : 'Left'
+  const by = ['UpLeg', 'Leg', 'Foot'].flatMap((n, i, all) => {
+    const [a, b] = [s.at[side + n], s.at[side + (all[i + 1] ?? 'ToeBase')]]
+    return [a.clone().lerp(b, 0.5), b]
+  })
+  return posed(surface[`leg${other[0]}`], s, by, 0.028)
+}
+
+/** What pushes a leg out of the other one: ways for the `foot` and the `knee`. */
+export function pushOfLeg(s, side, a, points, soft = 0.005) {
+  const sum = { foot: new Vector3(), knee: new Vector3(), most: 0 }
+  if (!a.length) return sum
+  let [foot, knee] = [0, 0]
+  const at = new Vector3()
+  const each = (kind, from, to, share) => {
+    const [o, e] = [s.at[side + from], s.at[side + to]]
+    const l = o.distanceTo(e)
+    points[kind] = points[kind].filter((x) => {
+      follow(x, s.W, s.at, at)
+      const d = depth(a, at) - soft
+      if (d <= 0) return d > -0.05
+      // the floor is below: what is pushed down can only go aside, the other leg goes up
+      if (at.y < 0.12 && way.y < 0) way.y *= 0.15
+      sum.most = Math.max(sum.most, d)
+      const [f, k] = share(Math.max(0, Math.min(1, at.distanceTo(o) / l)))
+      sum.foot.addScaledVector(way, d * d * f)
+      sum.knee.addScaledVector(way, d * d * k)
+      foot += d * f
+      knee += d * k
+      return true
+    })
+  }
+  each('thigh', 'UpLeg', 'Leg', (t) => [0, t])
+  each('shin', 'Leg', 'Foot', (t) => [t, 1 - t])
+  each('foot', 'Foot', 'ToeBase', () => [1, 0])
+  each('toe', 'Foot', 'ToeBase', () => [1, 0])
+  if (foot) sum.foot.divideScalar(foot)
+  if (knee) sum.knee.divideScalar(knee)
   return sum
 }
 

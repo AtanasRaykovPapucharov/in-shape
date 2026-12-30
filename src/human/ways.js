@@ -1,9 +1,9 @@
 import WAYS from './ways.json'
 
 /**
- * The ways arms take around the body, worked out beforehand by scripts/people/ways.mjs: for every
- * movement between two poses in which a hand would brush through a leg or the trunk, how far the hand
- * and the elbow give way, in millimetres, as a few points of one smooth curve.
+ * The ways arms and legs take around the body, worked out beforehand by scripts/people/ways.mjs: for
+ * every movement between two poses in which one would brush through another part, how far the hand
+ * (the foot) and the elbow (the knee) give way, in millimetres, as a few points of one smooth curve.
  */
 export const KNOTS = 16
 /** The first and the last points are always zero, so a way starts and ends where the poses are. */
@@ -16,7 +16,7 @@ export function share(m, s) {
   return x < 1 ? 2 / 3 - x * x + (x * x * x) / 2 : (2 - x) ** 3 / 6
 }
 
-/** Where the curve of one arm is at `s`: adds to `hand` and `elbow`, in metres. */
+/** Where the curve of one limb is at `s`: adds to `hand` and `elbow`, in metres. */
 export function along(points, s, hand, elbow) {
   for (let m = 0; m < FREE; m++) {
     const k = share(m, s) / 1000

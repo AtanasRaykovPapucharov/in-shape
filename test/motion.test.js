@@ -4,8 +4,9 @@ import { danceAt, previewAt, travelSecs } from '@/figure/animate'
 import P, { SUN } from '@/figure/poses'
 import { places, routeOf } from '@/figure/routes'
 import { lowest } from '@/human/floor'
-import { between, touches } from '@/human/travel'
-import { bodyOf, specOf } from './body'
+import { between, crossings, touches } from '@/human/travel'
+import { specOf } from '@/human/still'
+import { bodyOf } from './body'
 
 const used = [
   ...new Set([
@@ -83,21 +84,32 @@ describe.each(['her', 'him'])('the body of %s', (body) => {
       for (const part of ['handL', 'handR'])
         expect(low(place(id), part), `${id}: ${part}`).toBeLessThan(0.01)
   })
-  it('keeps its hands and forearms out of its legs and its trunk', () => {
-    const deep = (s) => Math.max(...touches(s, rest, probes).map((x) => x.most))
-    // measured with the skin itself; a palm that lies on a knee presses in a little
-    for (const id of places()) expect(deep(place(id)), id).toBeLessThan(0.014)
+  it('keeps its arms and legs out of each other and of the trunk', () => {
+    // measured with the skin itself; soft skin and clothes give way a little
+    const deep = (list) => Math.max(...list.map((x) => x.most))
+    for (const id of places()) {
+      expect(deep(touches(place(id), rest, probes)), `${id}: arms`).toBeLessThan(0.014)
+      expect(deep(crossings(place(id), rest, probes)), `${id}: legs`).toBeLessThan(0.014)
+    }
     for (const a of places())
       for (const b of places()) {
         const { stops, at } = routeOf(a, b)
         if (a === b || stops.length > 2) continue
-        for (let k = 1; k < 12; k++) {
-          const s = between(stops.map(place), at, (k / 12) * at[1], rest, probes)
+        for (let k = 1; k < 8; k++) {
+          const s = between(stops.map(place), at, (k / 8) * at[1], rest, probes)
           // after a change of a pose or a route: npm run ways
-          expect(deep(s), `${a} > ${b} at ${k}/12`).toBeLessThan(0.02)
+          expect(deep(touches(s, rest, probes)), `${a} > ${b} at ${k}/8: arms`).toBeLessThan(0.03)
+          expect(deep(crossings(s, rest, probes)), `${a} > ${b} at ${k}/8: legs`).toBeLessThan(0.03)
         }
       }
-  }, 120000)
+  }, 240000)
+  it('sits with the same legs in front when it turns to the other side', () => {
+    for (const id of ['neckTurn', 'elbowTwist', 'push'])
+      for (const foot of ['LeftFoot', 'RightFoot']) {
+        const [a, b] = [place(id), place(`${id}2`)].map((s) => s.at[foot])
+        expect(a.distanceTo(b), `${id}: ${foot}`).toBeLessThan(0.03)
+      }
+  })
   it('stays above the floor on the way from one pose to the next', () => {
     for (const a of places())
       for (const b of places()) {

@@ -4,7 +4,7 @@
  * Everything else goes through the places in between: from lying on the belly to sitting
  * leads over all fours, not through the floor.
  *
- * Names with a capital in the middle that are not exercises (halfFold, sideSit, …) are
+ * Names with a capital in the middle that are not exercises (halfFold, sideUp, …) are
  * passing places, described with the rest in src/human/poses.js.
  */
 const LINES = `
@@ -18,9 +18,9 @@ plank allFours .8 | low cobra 1 | low prone .8 | cobra downDog 1.5 | cobra pushU
 allFours cat .9 | allFours cow .9 | cat cow 1.2 | allFours birdDog 1 | allFours child 1.1 | allFours hero 1 | child hero 1.5
 prone cobra 1 | sphinx cobra .7 | cobra cobraLook .8 | cobra cobraLook2 .8 | prone halfLocust .8 | prone locust .8
 prone proneWide .8 | proneWide superman .8 | proneWide cobra .8 | prone bowGrip 1 | bowGrip bow .9 | bow bowGrip .9
-hero kneeling .7 | hero sideSit .9 | hero heroLean 1 | heroLean heroRecline 1
+hero kneeling .7 | kneeling sideUp 1.3 | hero heroLean 1 | heroLean heroRecline 1
 kneeling allFours .9 | kneeling halfKneel .9 | halfKneel mountain 1.1 | halfKneel crescent 1
-sideSit seatedKnees 1 | seatedKnees meditate .9 | seatedKnees seatedLong .8 | seatedKnees rollBack .8
+sideUp seatedKnees .8 | seatedKnees feetPass .9 | feetPass meditate .7 | seatedKnees seatedLong .8 | seatedKnees rollBack .8
 seatedKnees squatDeep .9 | squatDeep squat .8 | squatDeep halfFold .9
 seatedLong seatedFold 1.2 | seatedLong seatedTwist 1.1 | seatedKnees boat .9 | seatedLong rollBack .9
 meditate shrug .7 | meditate fistsOpen .9 | meditate fistsClosed .8 | fistsOpen fistsClosed .5
@@ -32,7 +32,7 @@ meditate rays .9 | rays raysUp .8 | rays raysLow 1 | raysUp raysLow 1.4 | medita
 meditate push .8 | push push2 .7 | meditate wingsIn .8 | wingsIn wingsOut .7 | wingsIn elbowTwist .7
 meditate heartHands 1 | heartHands browHands .9 | meditate browHands 1 | meditate neckTurn .8 | neckTurn neckTurn2 1
 elbowTwist elbowTwist2 1 | meditateBelly laughA .6 | meditateBelly laughB .5 | laughA laughB .4
-meditate butterflyDown 1 | butterflyDown butterflyUp .7
+feetPass butterflyDown .8 | butterflyDown butterflyUp .7
 hero flexF .6 | hero flexB .6 | flexF flexB .8 | hero satA 1 | satA satB .4 | hero heroAside .6 | heroAside heroClasp .7 | heroClasp yogaMudra 1.4
 kneesIn kneesReach .8 | kneesReach kneesHug .7 | seatedKnees rockUp .9 | rockUp kneesHug .8 | kneesHug rockBack .8
 `

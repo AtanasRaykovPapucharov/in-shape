@@ -1,9 +1,9 @@
 import P from '@/figure/poses'
-import { POSES } from './poses'
 import { Vector3 } from 'three'
 import { routeOf } from '@/figure/routes'
-import { jointsOf, mirrored, solve } from './solver'
-import { alive, between, inert, settle, stateOf } from './travel'
+import { jointsOf } from './solver'
+import { still } from './still'
+import { alive, between, inert, stateOf } from './travel'
 import { makeStudio } from './studio'
 import { makePerson } from './person'
 
@@ -119,11 +119,7 @@ const solved = {}
 function placeOf(id, person) {
   const store = (solved[person.body] ??= {})
   if (!store[id]) {
-    const twin = id.endsWith('2') && !POSES[id]
-    const spec = POSES[twin ? id.slice(0, -1) : id] ?? POSES.mountain
-    const p = solve(spec, person.rest)
-    const state = settle(twin ? mirrored(p) : p, person.rest, person.probes, spec)
-    state.id = id
+    const state = still(id, person.rest, person.probes)
     const at = jointsOf(state, person.rest)
     store[id] = {
       id,

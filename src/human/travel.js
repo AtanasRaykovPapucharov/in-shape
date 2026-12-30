@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three'
-import { around, pushOf, restsOn } from './contact'
+import { around, beside, gapOf, pushOf, pushOfLeg, restsOn } from './contact'
 import { lowest } from './floor'
 import { align, stretch, twoBone } from './solver'
 import { along } from './ways'
@@ -170,8 +170,8 @@ const LEAD = [
 ]
 const leadOf = (n) => LEAD.find(([r]) => r.test(n))?.[1] ?? 0
 const RIGHT = /^Right(Shoulder|Arm|ForeArm|Hand)/
-/** How far a step has come: two feet never move at once, first the left, then the right. */
-const stepOf = (id, s) => glide(id[1] === 'L' ? s / 0.62 : (s - 0.38) / 0.62)
+/** Which part of its step a foot is at: two feet never move at once, the `first` one goes before. */
+const phaseOf = (id, s, first) => clamp(id[1] === first ? s / 0.62 : (s - 0.38) / 0.62)
 const upOf = (q) => new Vector3(0, 1, 0).applyQuaternion(q)
 const soleDown = (q) => upOf(q).y > 0.75
 /** Turns a foot over its toes: `by` radians up with the heel (or the instep, when it lies). */
@@ -247,6 +247,8 @@ export function between(states, at, u, rest, probes) {
   const [i, s] = find(u)
   const A = states[i]
   const B = states[i + 1]
+  // getting up is sitting down backwards: the foot that came last goes first
+  const first = B.hips.y > A.hips.y + 0.15 ? 'R' : 'L'
   // on the knees the hips swing around them; the hold on the knees comes and goes softly
   const kneelsIn = (n) =>
     n >= 0 && n < at.length - 1
@@ -261,7 +263,7 @@ export function between(states, at, u, rest, probes) {
     const far = A.ends[id].held && B.ends[id].held ? A.ends[id].t.distanceTo(B.ends[id].t) : 0
     if (far < 0.3 || Math.max(A.hips.y, B.hips.y) > 0.6 || Math.min(A.hips.y, B.hips.y) < 0.2)
       continue
-    const k = clamp(id === 'lL' ? s / 0.62 : (s - 0.38) / 0.62)
+    const k = phaseOf(id, s, first)
     hips.y += Math.min(0.11, far * 0.16) * Math.sin(Math.PI * k) ** 2
     out.at.Hips.copy(hips)
     follow(out, rest, 'Hips')
@@ -275,8 +277,8 @@ export function between(states, at, u, rest, probes) {
     ]) {
       const [a, b, c, d] = [A.ends[id], B.ends[id], A.ends[other], B.ends[other]]
       if (!(a.held && b.held && c.held && d.held) || a.t.distanceTo(b.t) < 0.05) continue
-      const air = Math.sin(Math.PI * clamp(id === 'lL' ? s / 0.62 : (s - 0.38) / 0.62)) ** 2
-      const stands = c.t.clone().lerp(d.t, stepOf(other, s))
+      const air = Math.sin(Math.PI * phaseOf(id, s, first)) ** 2
+      const stands = c.t.clone().lerp(d.t, glide(phaseOf(other, s, first)))
       off.x += (stands.x - hips.x) * 0.45 * air
       off.z += (stands.z - hips.z) * 0.12 * air
     }
@@ -295,12 +297,11 @@ export function between(states, at, u, rest, probes) {
     follow(out, rest, 'Hips')
   }
   const goals = {}
-  // the legs first: hands may rest on them
-  for (const limb of [...LIMBS.slice(2), ...LIMBS.slice(0, 2)]) {
+  const lead = (limb) => {
     const [id, side, names] = limb
     const a = A.ends[id]
     const b = B.ends[id]
-    if (!a.held && !b.held) continue
+    if (!a.held && !b.held) return
     const arm = id[0] === 'a'
     const goal = { limb }
     let w = 1
@@ -316,7 +317,7 @@ export function between(states, at, u, rest, probes) {
       const kneels = a.kneels && b.kneels
       const far = kneels ? 0 : a.t.distanceTo(b.t)
       const step = far > 0.05
-      const k = step ? stepOf(id, s) : glide(s)
+      const k = step ? glide(phaseOf(id, s, first)) : glide(s)
       const [from, to] = [spotOf(out, a), spotOf(out, b)]
       goal.t = from.t.clone().lerp(to.t, k)
       if (step) {
@@ -350,15 +351,20 @@ export function between(states, at, u, rest, probes) {
     goals[id] = goal
     toward(out, rest, goal)
   }
-  keepClear(out, rest, goals, A, B, s)
-  // arms go around the legs and the trunk on a way worked out beforehand (ways.js)
+  // limbs go around each other and the trunk on ways worked out beforehand (ways.js)
   const way = probes?.ways?.[`${A.id}>${B.id}`]
-  for (const limb of LIMBS.slice(0, 2)) {
-    if (!way?.[limb[0]]) continue
-    const [hand, elbow] = [new Vector3(), new Vector3()]
-    along(way[limb[0]], s, hand, elbow)
-    shove(out, rest, goals, limb, hand, elbow)
+  const detour = (limb) => {
+    if (!way?.[limb[0]]) return
+    const [end, middle] = [new Vector3(), new Vector3()]
+    along(way[limb[0]], s, end, middle)
+    shove(out, rest, goals, limb, end, middle)
   }
+  // the legs first: hands may rest on them
+  LIMBS.slice(2).forEach(lead)
+  LIMBS.slice(2).forEach(detour)
+  LIMBS.slice(0, 2).forEach(lead)
+  keepClear(out, rest, goals, A, B, s)
+  LIMBS.slice(0, 2).forEach(detour)
   if (probes) {
     keepAbove(out, rest, probes, goals)
     // from the middle of another movement there is no such way: look where the body is
@@ -439,16 +445,20 @@ function keepClear(s, rest, goals, A, B, t) {
 }
 
 const by = new Quaternion()
-/** Moves the hand of an arm by `out` and its elbow by `elbow`; a hand that stands on the floor stays. */
+/**
+ * Moves the hand of an arm (or a foot) by `out` and its elbow (or knee) by `elbow`; a hand that stands
+ * on the floor stays.
+ */
 function shove(s, rest, goals, limb, out, elbow, turn = by.identity()) {
   const [id, side] = limb
-  const [a, c] = [`${side}Arm`, `${side}Hand`]
+  const [a, c] = [side + limb[2][1], side + limb[2][3]]
   const g = goals[id]
-  const free = g ? 1 - (g.w ?? 1) * (1 - glide((s.at[c].y - 0.07) / 0.08)) : 1
+  const arm = id[0] === 'a'
+  const free = arm && g ? 1 - (g.w ?? 1) * (1 - glide((s.at[c].y - 0.07) / 0.08)) : 1
   const t = s.at[c].clone().addScaledVector(out, free)
   const d = t.clone().sub(s.at[a]).normalize()
   const pole = new Vector3().crossVectors(d, hingeOf(s, rest, limb))
-  pole.addScaledVector(elbow, 1 / rest.limb[side[0]].lu)
+  pole.addScaledVector(elbow, 1 / limbOf(rest, id)[3])
   const now = {
     limb,
     t,
@@ -457,7 +467,9 @@ function shove(s, rest, goals, limb, out, elbow, turn = by.identity()) {
     more: moreOf(s, rest, limb),
   }
   toward(s, rest, now)
-  if (g) Object.assign(g, { t: now.t, q: now.q, n: now.n })
+  if (!g) return
+  Object.assign(g, { t: now.t, q: now.q, n: now.n })
+  if (g.knee) g.knee = g.knee.clone().add(elbow)
 }
 
 /** What pushes the two arms out of the legs and the trunk in the pose `s`. */
@@ -475,6 +487,31 @@ export function touches(s, rest, probes, seen = {}) {
     for (const x of pushes) x.hand.copy(both)
   }
   return pushes
+}
+
+/** What pushes the two legs apart in the pose `s`: each of them gives way by a half. */
+export function crossings(s, rest, probes, seen = {}) {
+  seen.legs ??= LIMBS.slice(2).map(([, side]) => ({
+    side,
+    points: Object.fromEntries(
+      ['thigh', 'shin', 'foot', 'toe'].map((n) => [n, probes[n + side[0]]]),
+    ),
+  }))
+  return seen.legs.map(({ side, points }) =>
+    pushOfLeg(s, side, beside(s, probes.surface, side), points),
+  )
+}
+
+/** Takes the legs out of each other, step by step. */
+function keepApart(s, rest, probes, goals, times) {
+  for (let n = 0; n < times; n++) {
+    const pushes = crossings(s, rest, probes)
+    if (Math.max(...pushes.map((x) => x.most)) < 0.002) break
+    pushes.forEach(({ foot, knee, most }, i) => {
+      if (most)
+        shove(s, rest, goals, LIMBS[i + 2], foot.multiplyScalar(0.7), knee.multiplyScalar(0.7))
+    })
+  }
 }
 
 /** Takes the hands and forearms out of the legs and the trunk, step by step. */
@@ -541,10 +578,11 @@ export function keepAbove(s, rest, probes, goals = {}, slack = 0.002) {
     const arm = id[0] === 'a'
     const L = id[1]
     for (let n = 0; n < 7; n++) {
-      const tip = arm ? deep(`hand${L}`) : Math.max(deep(`foot${L}`), deep(`toe${L}`))
-      const mid = arm
-        ? Math.max(deep(`fore${L}`), deep(`arm${L}`))
-        : Math.max(deep(`shin${L}`), deep(`thigh${L}`))
+      // the ankle end of the shin goes up with the foot, the knee end with the knee
+      const tips = arm ? [`hand${L}`] : [`foot${L}`, `toe${L}`, `ankle${L}`]
+      const mids = arm ? [`fore${L}`, `arm${L}`] : [`knee${L}`, `thigh${L}`]
+      const tip = Math.max(...tips.map(deep))
+      const mid = Math.max(...mids.map(deep))
       if (tip <= 0 && mid <= 0) break
       note(Math.max(tip, mid))
       const a = side + names[1]
@@ -662,7 +700,19 @@ export function settle(p, rest, probes, spec = {}) {
       plant()
     }
   }
+  keepApart(s, rest, probes, goals, 24)
+  keepAbove(s, rest, probes, goals, 0)
   keepOut(s, rest, probes, goals, 14)
+  // a hand that is meant to lie on a leg comes down to it, however long the arms and legs are
+  for (const limb of LIMBS.slice(0, 2)) {
+    if (!p.pins[limb[0]]?.rests) continue
+    for (let n = 0; n < 8; n++) {
+      const gap = gapOf(s, probes, limb[1], around(s, probes.surface, limb[1], rest.leg / 0.7655))
+      if (gap < 0.002) break
+      shove(s, rest, goals, limb, new Vector3(0, -gap, 0), new Vector3())
+    }
+  }
+  keepOut(s, rest, probes, goals, 4)
   keepAbove(s, rest, probes, goals, 0)
   const pins = {}
   for (const id in p.pins) pins[id] = { ...goals[id] }
