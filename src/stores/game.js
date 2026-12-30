@@ -19,6 +19,7 @@ import {
   unlocksAt,
 } from '@/data/rewards'
 import { areaOf, goalFor } from '@/mind/games'
+import { reportDays, reportEnding } from '@/hub.js'
 
 const KEY = 'forma.game.v1'
 const PILLAR_OF_KIND = {
@@ -337,7 +338,9 @@ export const useGame = defineStore('game', {
       const fresh = BADGES.filter((b) => !this.badges[b.id] && b.test(this.stats)).map((b) => b.id)
       if (fresh.length) {
         this.badges = { ...this.badges, ...Object.fromEntries(fresh.map((id) => [id, this.today])) }
+        fresh.forEach((id) => reportEnding(id)) // Game Book Hub: новите значки → трофеи в профила
       }
+      reportDays(this.done) // Game Book Hub: „Ден N от 40“
       return fresh
     },
 

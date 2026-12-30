@@ -1,5 +1,7 @@
 <template>
   <q-page class="welcome" :style="{ background: scene.bg, color: scene.ink }">
+    <!-- обратно към Game Book Hub – горе вляво (вдясно е изборът на език) -->
+    <gbh-hub-link floating corner="tl" to="apps"></gbh-hub-link>
     <div class="lang" role="radiogroup" :aria-label="$t('settings.language')">
       <button
         v-for="[l, n] in [

@@ -1,6 +1,8 @@
 <template>
   <!-- the name and the way to the profile stay on screen while the page moves -->
   <header class="app-head" :class="{ solid: solid || scrolled }">
+    <!-- обратно към Game Book Hub (блокът „Apps“; на телефон – само кръглият знак) -->
+    <gbh-hub-link to="apps" class="hub"></gbh-hub-link>
     <router-link to="/" class="name"><AppLogo /></router-link>
     <router-link to="/me" class="me" :aria-label="$t('nav.me')">
       <img v-if="face" :src="face" alt="" />

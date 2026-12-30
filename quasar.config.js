@@ -12,7 +12,7 @@ export default defineConfig((ctx) => {
     // app boot file (/src/boot)
     // --> boot files are part of "main.js"
     // https://v2.quasar.dev/quasar-cli-vite/boot-files
-    boot: ['i18n', 'game', 'reveal'],
+    boot: ['gbh', 'i18n', 'game', 'reveal'], // 'gbh' първи: напредъкът от облака на хъба идва преди store-овете
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#css
     css: ['fonts.scss', 'app.scss'],
@@ -29,6 +29,10 @@ export default defineConfig((ctx) => {
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#build
     build: {
+      // <gbh-hub-link> е custom element от gamebookhub.com/embed/hub-link.js
+      viteVuePluginOptions: {
+        template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('gbh-') } },
+      },
       target: {
         // browser: 'baseline-widely-available',
         // node: 'node22'

@@ -49,6 +49,8 @@ function wake() {
 /** After the first visit, quietly store all pages and pictures for offline use. */
 function goOffline() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator) || window.self !== window.top) return
+  // Game Book Hub: на *.vercel.app без service worker – иначе пазачът не може да пренасочи към хъба
+  if (/\.vercel\.app$/.test(location.hostname)) return
   navigator.serviceWorker
     .register('sw.js')
     .then(() => navigator.serviceWorker.ready)
