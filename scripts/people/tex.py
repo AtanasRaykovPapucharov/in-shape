@@ -27,3 +27,4 @@ cp('eyes/brownlight.webp', 'eyes', 512); cp('textures/eyebrows-eyebrow001.webp',
 cp('textures/eyelashes-eyelashes01.webp', 'lashes', 256, 70)
 cp('textures/hair-short02.webp', 'hair-short', 768, 62)
 cp('textures/hair-rehmanpolanski_hair_bun_brown.webp', 'hair-bun', 768, 62); cp('textures/hair-ponytail01.webp', 'hair-long', 768, 62)
+cp('textures/teeth-teeth_base.webp', 'teeth', 128, 78)

@@ -32,9 +32,13 @@ def write(name, parts, extra):
                  si=B.put(top, 8), sw=B.put(q, 8), idx=B.put(m['idx'].reshape(-1, 1), 16))
         if 'cor' in m: cl = m['cor'].min(0); cs = max((m['cor'].max(0) - cl).max(), 1e-6) / 4095; p['cor'] = dict(lo=[float(v) for v in cl.round(6)], sc=float(cs), at=B.put(np.round((m['cor'] - cl) / cs), 16))
         if 'd' in m: p['hem'] = B.put(np.round(np.clip(m['d'] / .06, 0, 1) * 255).reshape(-1, 1), 8)
-        if 'lid' in m:  # closed eyes: only the points that move
-            on = np.where(np.abs(m['lid']).max(1) > 2e-5)[0]
-            if len(on): ls = float(np.abs(m['lid']).max() / 32000); p['lid'] = dict(sc=ls, at=B.put(on, 16), d=B.put(np.round(m['lid'][on] / ls), 16))
+        for f in ('lid', 'smile', 'laugh', 'blow', 'effort', 'brows', 'flare'):  # what a face does: only the points that move
+            if f not in m: continue
+            on = np.where(np.abs(m[f]).max(1) > 4e-5)[0]
+            if len(on): ls = float(np.abs(m[f]).max() / 32000); p.setdefault('face', {})[f] = dict(sc=ls, at=B.put(on, 16), d=B.put(np.round(m[f][on] / ls), 16))
+        if 'tone' in m and np.abs(m['tone']).max() > 1e-4:  # hard muscles
+            ls = float(np.abs(m['tone']).max() / 127); ln = float(np.abs(m['toneN']).max() / 127)
+            p['tone'] = dict(sc=ls, d=B.put(np.round(m['tone'] / ls), 8), nsc=ln, n=B.put(np.round(m['toneN'] / ln), 8))
         meta['parts'][k] = p
     h = json.dumps(meta, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
     raw = len(h).to_bytes(4, 'little') + h + B.bytes()

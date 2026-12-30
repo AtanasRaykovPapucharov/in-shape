@@ -53,7 +53,10 @@ export function finer(g, longest, amount = 0.7) {
         all[(n + i) * c + k] = (a.array[from[i * 2] * c + k] + a.array[from[i * 2 + 1] * c + k]) / 2
     return all
   }
-  for (const k of ['position', 'normal', 'uv', 'pivot'])
+  out.userData = { ...g.userData }
+  for (const k of ['position', 'normal', 'uv', 'pivot', 'tone', 'toneN'].filter(
+    (k) => g.attributes[k],
+  ))
     out.setAttribute(k, new Float32BufferAttribute(grow(g.attributes[k]), g.attributes[k].itemSize))
   if (g.attributes.hem) {
     const hem = grow(g.attributes.hem)

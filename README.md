@@ -47,6 +47,7 @@ npm run check      # форматиране, lint, тестове и build
 | планината в „40 дни“     | `scripts/mountain/`                                                                                             |
 | моделите на хората       | `scripts/people/`, после увеличи `VERSION` в `src/human/files.js`                                               |
 | пътя на ръце и крака     | `npm run ways` след промяна на поза, преход или модел (около 15 мин.; `npm run ways -- hero` само за една поза) |
+| лице, мускули, гънки     | `src/human/face.js`, `muscles.js`, `folds.js`; формите им идват от `scripts/people/people.py`                   |
 | движещото се начало      | `src/gl/homeScene.js` (WebGL 2, без библиотека)                                                                 |
 | думите на водача за сън  | `scripts/sleep_guide.json`, после `scripts/make_sleep_voice.py`                                                 |
 | първото зареждане        | `scripts/vite-first-paint.js`, корицата `#boot` в `index.html`                                                  |

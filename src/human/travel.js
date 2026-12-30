@@ -24,7 +24,7 @@ export const glide = (x) => {
 }
 
 /** World turns and places of all bones. */
-function spread(q, hips, rest) {
+export function spread(q, hips, rest) {
   const W = {}
   const at = {}
   for (const b of rest.bones) {

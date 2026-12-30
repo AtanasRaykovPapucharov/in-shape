@@ -69,13 +69,27 @@ function geometry(bytes, p) {
     ),
   )
   if (p.hem) g.setAttribute('hem', new BufferAttribute(column(bytes, p.hem, Uint8Array), 1, true))
-  if (p.lid) {
-    // closed eyes, as the way every point of the lids has to go
-    const on = column(bytes, p.lid.at, Uint16Array)
-    const way = column(bytes, p.lid.d, Float32Array, (v) => (v > 32767 ? v - 65536 : v) * p.lid.sc)
-    const full = new Float32Array(p.pos[1] * 3)
-    on.forEach((i, k) => full.set(way.subarray(k * 3, k * 3 + 3), i * 3))
-    g.morphAttributes.position = [new Float32BufferAttribute(full, 3)]
+  if (p.tone) {
+    // the same body with hard muscles, see muscles.js
+    const small = (at, sc) =>
+      new Float32BufferAttribute(
+        column(bytes, at, Float32Array, (v) => (v > 127 ? v - 256 : v) * sc),
+        3,
+      )
+    g.setAttribute('tone', small(p.tone.d, p.tone.sc))
+    g.setAttribute('toneN', small(p.tone.n, p.tone.nsc))
+  }
+  if (p.face) {
+    // closed eyes, a smile, …: each as the way every point of the face has to go
+    g.userData.face = {}
+    g.morphAttributes.position = Object.entries(p.face).map(([name, f], n) => {
+      g.userData.face[name] = n
+      const on = column(bytes, f.at, Uint16Array)
+      const way = column(bytes, f.d, Float32Array, (v) => (v > 32767 ? v - 65536 : v) * f.sc)
+      const full = new Float32Array(p.pos[1] * 3)
+      on.forEach((i, k) => full.set(way.subarray(k * 3, k * 3 + 3), i * 3))
+      return new Float32BufferAttribute(full, 3)
+    })
     g.morphTargetsRelative = true
   }
   g.setIndex(new BufferAttribute(column(bytes, p.idx, Uint16Array), 1))

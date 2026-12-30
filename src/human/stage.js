@@ -2,6 +2,7 @@ import P from '@/figure/poses'
 import { Vector3 } from 'three'
 import { routeOf } from '@/figure/routes'
 import { jointsOf } from './solver'
+import { blink, faceAt } from './face'
 import { still } from './still'
 import { alive, between, inert, stateOf } from './travel'
 import { makeStudio } from './studio'
@@ -74,15 +75,6 @@ const angleOf = (id) => VIEW[id.replace(/2$/, '')] ?? (P[id]?.front ? FRONT : SI
 const ACROSS = /^(warrior|triangle|wide)/
 /** Poses for resting and going inwards are done with closed eyes. */
 const EYES_SHUT = /^(savasana|asleep|meditate|hero$|legsUp|heroRecline)/
-/** Seconds between two blinks, a little different every time. */
-function blink(t) {
-  const beat = 3.7
-  const n = Math.floor(t / beat)
-  const at = (0.2 + 0.6 * Math.abs((Math.sin(n * 12.9898) * 43758.5453) % 1)) * beat
-  const x = Math.abs(t - n * beat - at) / 0.11
-  return x < 1 ? 1 - x * x : 0
-}
-
 const noise = (n, seed) => {
   const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453
   return (x - Math.floor(x)) * 2 - 1
@@ -107,6 +99,8 @@ function lookAt(v, body, t, dt) {
   e.y += (y - e.y) * k
   return [e.x, e.y]
 }
+/** Hands that lie on the legs do not work. */
+const restingOf = (s) => ({ aL: !!s.pins?.aL?.on, aR: !!s.pins?.aR?.on })
 /** The way the nose points. */
 function headOf({ q }) {
   const w = q.Hips.clone()
@@ -226,7 +220,7 @@ async function byBody(v, make) {
           body = want
           job = ''
           // nothing of the old body is carried over
-          v.body = v.fit = v.shut = null
+          v.body = v.fit = v.shut = v.face = null
           todo.add(v)
           wake()
         })
@@ -280,8 +274,25 @@ const KINDS = {
           const now = alive(body, person.rest, t, breath, wobble)
           body = v.body = inert(v.body, now, dt, person.rest)
         }
-        person.pose(body, breath, v.live ? Math.max(v.shut, blink(t)) : v.shut)
-        person.gaze(v.live ? lookAt(v, body, t, dt) : [0, 0])
+        person.pose(body, breath, restingOf(s.state))
+        const eyes = v.live ? lookAt(v, body, t, dt) : [0, 0]
+        person.gaze(eyes)
+        const want = faceAt(t, {
+          strain: person.strain,
+          breath: v.live ? breath : 0,
+          was: v.breath,
+          dt,
+          calm: !!shut,
+          laughing: /^laugh/.test(s.to.id) && !v.opts.look.ninja,
+        })
+        v.breath = breath
+        // a face never jumps
+        const soft = v.live && v.face ? 1 - Math.exp(-dt / 0.14) : 1
+        v.face ??= {}
+        for (const n in want) v.face[n] = (v.face[n] ?? want[n]) * (1 - soft) + want[n] * soft
+        // the lids follow eyes that look down
+        const lid = v.live ? Math.max(v.shut, blink(t), -eyes[1] * 2) : v.shut
+        person.look({ ...v.face, lid: Math.min(1, lid) })
         show(person.group, bed)
         const floor = v.opts.mat !== false && !bed
         // for wide poses the mat lies across; it is changed out of sight, not turned under the feet
@@ -378,7 +389,7 @@ const KINDS = {
         u.time.value = t
         u.scale.value = v.h / 2 / Math.tan((studio.camera.fov * Math.PI) / 360)
         if (!sky) {
-          person.pose(calm.state, 0)
+          person.pose(calm.state)
           cloud.follow()
           u.tint.value.setRGB(0.62, 0.74, 1)
           u.warmth.value.setRGB(1, 0.86, 0.56)
@@ -391,7 +402,7 @@ const KINDS = {
           ? inert(v.body, alive(s.state, person.rest, t, breath), dt, person.rest)
           : s.state
         v.body = body
-        person.pose(body, breath, 1)
+        person.pose(body, breath)
         cloud.follow()
         u.breath.value = 0
         const [light, spark] = v.opts.light

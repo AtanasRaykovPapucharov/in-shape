@@ -1,5 +1,6 @@
 import {
   Bone,
+  Box3,
   Color,
   DoubleSide,
   Euler,
@@ -17,6 +18,9 @@ import { TurnSkeleton } from './skin'
 import { makeRest, turnAround } from './solver'
 import { makeProbes } from './floor'
 import { waysOf } from './ways'
+import { FOLDS, bendsOf, gathers } from './folds'
+import { MUSCLES, bindMuscles, hardens, strain, workOf } from './muscles'
+import { spread } from './travel'
 import { knit, pores } from './surfaces'
 
 /** Light goes a little way into skin and comes out red: a cheap wrap around the shadow line. */
@@ -44,7 +48,7 @@ export function fleshy(m, amount, more) {
 const LIGHTS = ShaderChunk.lights_physical_pars_fragment
 
 /** Sport fabric: fine knit, a stitched hem, soft shine at grazing angles. */
-function fabric(color, low) {
+function fabric(color, { low, name, hard, bends, rest, cloth }) {
   const m = new MeshStandardMaterial({
     color,
     roughness: 0.78,
@@ -54,6 +58,7 @@ function fabric(color, low) {
   })
   m.normalMap.repeat.set(44, 44)
   m.onBeforeCompile = (s) => {
+    hardens(s, hard)
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float hem;\nvarying float vHem;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHem = hem;')
@@ -66,6 +71,7 @@ function fabric(color, low) {
         vec4 nearer = projectionMatrix * vec4(mvPosition.xyz * (1. - over / length(mvPosition.xyz)), 1.);
         gl_Position.z = nearer.z / nearer.w * gl_Position.w;`,
       )
+    if (cloth) gathers(s, bends, rest, cloth)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vHem;')
       .replace(
@@ -82,7 +88,7 @@ function fabric(color, low) {
         #include <opaque_fragment>`,
       )
   }
-  m.customProgramCacheKey = () => `fabric${low ?? ''}`
+  m.customProgramCacheKey = () => `fabric-${name}`
   return m
 }
 
@@ -123,11 +129,12 @@ const REST = new Matrix4()
 
 /** One person: bones, skin, clothes and hair. `body` is 'her' or 'him'. */
 export async function makePerson(body) {
-  const [model, eyes, brows, lashes] = await Promise.all([
+  const [model, eyes, brows, lashes, teeth] = await Promise.all([
     loadModel(body),
     loadTexture('eyes.webp'),
     loadTexture(`brows-${body}.webp`),
     loadTexture('lashes.webp'),
+    loadTexture('teeth.webp'),
   ])
   const rest = makeRest(model.bones)
   const probes = { ...makeProbes(model, rest), ways: waysOf(body) }
@@ -185,10 +192,18 @@ export async function makePerson(body) {
   group.add(bones[0])
   group.updateMatrixWorld(true)
   const skeleton = new TurnSkeleton(bones)
-  const lids = []
+  const faces = []
+  const hard = { value: new Float32Array(MUSCLES) }
+  const bends = { value: new Float32Array(FOLDS) }
   const ribs = []
   const chest = rest.at.Spine2.clone().lerp(rest.at.Spine1, 0.35)
   const add = (geo, mat, name, shadow = true) => {
+    if (geo.attributes.tone && !geo.attributes.flex)
+      bindMuscles(
+        geo,
+        bones.map((b) => b.name),
+        rest,
+      )
     if (['skin', 'top', 'bare', 'suit'].includes(name) && geo.userData.breath === undefined)
       addBreath(geo, chest, rest.leg / 0.7655)
     const mesh = new SkinnedMesh(geo, mat)
@@ -200,7 +215,7 @@ export async function makePerson(body) {
     mesh.bind(skeleton, REST)
     const breath = geo.userData.breath
     if (breath !== undefined) ribs.push([mesh, breath])
-    if (geo.morphAttributes.position && breath !== 0) lids.push(mesh)
+    if (geo.userData.face) faces.push([mesh, geo.userData.face])
     return mesh
   }
   const skin = new MeshStandardMaterial({
@@ -209,7 +224,25 @@ export async function makePerson(body) {
     normalScale: new Vector2(0.1, 0.1),
   })
   skin.normalMap.repeat.set(26, 26)
-  fleshy(skin, '.34, .1, .05')
+  // no light gets into the mouth
+  const inside = new Box3().setFromBufferAttribute(model.parts.teeth.attributes.position)
+  const [deep, room] = [inside.getCenter(new Vector3()), inside.getSize(new Vector3())]
+  const glsl = (v) => `vec3( ${v.toArray().map((x) => x.toFixed(4))} )`
+  deep.z = inside.max.z - 0.03
+  const mouthful = new Vector3(room.x * 0.5, room.y * 0.95, 0.0295)
+  fleshy(skin, '.34, .1, .05', (s) => {
+    hardens(s, hard)
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb *= mix( .1, 1., smoothstep( .75, 1.05, length( ( vRest - ${glsl(deep)} ) / ${glsl(mouthful)} ) ) );`,
+      )
+  })
   const clothed = [add(model.parts.skin, skin, 'skin')]
   add(model.parts.eyes, new MeshStandardMaterial({ map: eyes, roughness: 0.12 }), 'eyes', false)
   const flat = (map, color) =>
@@ -220,8 +253,25 @@ export async function makePerson(body) {
   const cut = model.parts.top.attributes.position
   let low = Infinity
   for (let i = 0; i < cut.count; i++) low = Math.min(low, cut.getY(i))
-  const top = fabric('#ff6b5e', low)
-  const bottom = fabric('#163b4d')
+  // his shirt hangs loose, hers lies close
+  const own = { hard, bends, rest }
+  const upper = ['arm', 'waist']
+  const lower = ['hip', 'knee']
+  const loose =
+    body === 'him' ? { where: upper, amount: 1.6, hang: 0.55 } : { where: upper, amount: 0.8 }
+  const top = fabric('#ff6b5e', { ...own, name: `${body}-top`, low, cloth: loose })
+  const bottom = fabric('#163b4d', {
+    ...own,
+    name: `${body}-bottom`,
+    cloth: body === 'him' ? { where: lower, amount: 1.5 } : { where: lower, amount: 0.8, hem: 0.5 },
+  })
+  const mouth = add(
+    model.parts.teeth,
+    new MeshStandardMaterial({ map: teeth, roughness: 0.25 }),
+    'teeth',
+    false,
+  )
+  mouth.visible = false
   clothed.push(add(model.parts.top, top, 'top'), add(model.parts.bottom, bottom, 'bottom'))
   let ninja = null
 
@@ -264,8 +314,16 @@ export async function makePerson(body) {
       if (suit && !ninja) {
         ninja = [
           add(suit.parts.bare, skin, 'bare'),
-          add(suit.parts.suit, fabric('#2b3c86'), 'suit'),
-          add(suit.parts.sash, fabric('#ff5a45'), 'sash'),
+          add(
+            suit.parts.suit,
+            fabric('#2b3c86', {
+              ...own,
+              name: `${body}-suit`,
+              cloth: { where: [...upper, ...lower], amount: 1.6 },
+            }),
+            'suit',
+          ),
+          add(suit.parts.sash, fabric('#ff5a45', { ...own, name: `${body}-sash` }), 'sash'),
         ]
         for (const m of ninja) m.visible = false
       }
@@ -297,9 +355,21 @@ export async function makePerson(body) {
     gaze([x, y]) {
       for (const b of eyeballs) b.quaternion.setFromEuler(turn.set(-y, x, 0, 'YXZ'))
     },
-    /** Applies a solved pose; `breath` 0..1 opens the ribs, `shut` 0..1 closes the eyes. */
-    pose(p, breath = 0, shut = 0) {
-      for (const m of lids) m.morphTargetInfluences[0] = shut
+    /** How hard the muscles work and how much the cloth gathers now. */
+    hard: hard.value,
+    bends: bends.value,
+    /** What the face does: `{ lid, smile, laugh, … }`, each 0 to 1; see face.js. */
+    look(face) {
+      for (const [m, where] of faces)
+        for (const n in where) m.morphTargetInfluences[where[n]] = face[n] ?? 0
+      mouth.visible = (face.laugh ?? 0) > 0.05
+    },
+    /** Applies a solved pose; `breath` 0..1 opens the ribs, `resting` tells which hands just lie. */
+    pose(p, breath = 0, resting) {
+      const s = spread(p.q, p.hips, rest)
+      bendsOf(s, bends.value)
+      workOf(s, rest, resting, hard.value)
+      person.strain = strain(hard.value)
       by.Hips.position.copy(p.hips)
       for (const n in p.q) by[n].quaternion.copy(p.q[n])
       for (const t of twist) {
