@@ -16,6 +16,7 @@ import { addBreath, loadModel, loadTexture } from './load'
 import { TurnSkeleton } from './skin'
 import { makeRest, turnAround } from './solver'
 import { makeProbes } from './floor'
+import { waysOf } from './ways'
 import { knit, pores } from './surfaces'
 
 /** Light goes a little way into skin and comes out red: a cheap wrap around the shadow line. */
@@ -129,7 +130,7 @@ export async function makePerson(body) {
     loadTexture('lashes.webp'),
   ])
   const rest = makeRest(model.bones)
-  const probes = makeProbes(model, rest)
+  const probes = { ...makeProbes(model, rest), ways: waysOf(body) }
   const bones = model.bones.map((b) => Object.assign(new Bone(), { name: b.name }))
   const by = Object.fromEntries(bones.map((b) => [b.name, b]))
   model.bones.forEach((b, i) => {

@@ -1,28 +1,14 @@
-import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { MOVES } from '@/data/exercises'
 import { poseAt, previewAt } from '@/figure/animate'
 import { routeOf } from '@/figure/routes'
-import { makeProbes } from '@/human/floor'
-import { loadModel } from '@/human/load'
-import { POSES } from '@/human/poses'
-import { makeRest, mirrored, solve } from '@/human/solver'
-import { alive, between, inert, settle, stateOf } from '@/human/travel'
+import { alive, between, inert, stateOf } from '@/human/travel'
+import { bodyOf } from './body'
 
 const JOINTS = ['Hips', 'Head', 'LeftHand', 'RightHand', 'LeftLeg', 'RightLeg', 'LeftFoot']
 
 it('shows every movement as a smooth line, picture after picture', async () => {
-  globalThis.fetch = async (url) =>
-    new Response(readFileSync(`public/human/${url.split('/').pop().split('?')[0]}`))
-  const model = await loadModel('her')
-  const rest = makeRest(model.bones)
-  const probes = makeProbes(model, rest)
-  const still = {}
-  const place = (id) => {
-    const own = POSES[id] ?? POSES[id.slice(0, -1)]
-    const p = solve(own, rest)
-    return (still[id] ??= settle(POSES[id] ? p : mirrored(p), rest, probes, own))
-  }
+  const { rest, probes, place } = await bodyOf('her')
   const state = ({ id, way }) => {
     if (!way) return place(id)
     const { stops, at } = routeOf(way.path.from.id, way.path.to.id)

@@ -123,6 +123,7 @@ function placeOf(id, person) {
     const spec = POSES[twin ? id.slice(0, -1) : id] ?? POSES.mountain
     const p = solve(spec, person.rest)
     const state = settle(twin ? mirrored(p) : p, person.rest, person.probes, spec)
+    state.id = id
     const at = jointsOf(state, person.rest)
     store[id] = {
       id,

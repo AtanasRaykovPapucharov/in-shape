@@ -32,28 +32,29 @@ npm run check      # форматиране, lint, тестове и build
 
 ## Къде се променя какво
 
-| Искам да сменя…          | Файл                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------ |
-| плана по дни             | `src/data/plan.js` (`RAW`, по един ред на ден)                                                   |
-| упражнения и ограничения | `src/data/exercises.js`                                                                          |
-| награди, рангове, задачи | `src/data/rewards.js`                                                                            |
-| текстове                 | `src/i18n/bg`, `src/i18n/en` (`ninja.js` е само за нинджа)                                       |
-| визии                    | `src/skins/index.js`                                                                             |
-| 3D пози                  | `src/human/poses.js` (места на длани и стъпала, наклон на тялото)                                |
-| мудрите в 3D             | `src/human/hand.js` (`HANDS`)                                                                    |
-| криите                   | `src/data/kriyas.js` (ред и секунди), движенията им са в `KRIYA_MOVES` в `src/data/exercises.js` |
-| светлина, постелка       | `src/human/studio.js`                                                                            |
-| плоските резервни фигури | `src/figure/poses.js` (за браузъри без WebGL 2)                                                  |
-| планината в „40 дни“     | `scripts/mountain/`                                                                              |
-| моделите на хората       | `scripts/people/`, после увеличи `VERSION` в `src/human/files.js`                                |
-| движещото се начало      | `src/gl/homeScene.js` (WebGL 2, без библиотека)                                                  |
-| думите на водача за сън  | `scripts/sleep_guide.json`, после `scripts/make_sleep_voice.py`                                  |
-| първото зареждане        | `scripts/vite-first-paint.js`, корицата `#boot` в `index.html`                                   |
-| размитите картинки       | `scripts/make_previews.py`                                                                       |
-| игри за ума              | `src/mind/puzzles.js` (задачи), `src/mind/games.js` (области, нива, тестове)                     |
-| снимки, мудри            | `scripts/import_selfpi.py`, `import_moon.py`, `trace_mudras.py`                                  |
-| цветове и палитри        | `src/core/palette.js`                                                                            |
-| музика, лого             | `scripts/make_audio.py`, `make_logo.py`                                                          |
+| Искам да сменя…          | Файл                                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| плана по дни             | `src/data/plan.js` (`RAW`, по един ред на ден)                                                                  |
+| упражнения и ограничения | `src/data/exercises.js`                                                                                         |
+| награди, рангове, задачи | `src/data/rewards.js`                                                                                           |
+| текстове                 | `src/i18n/bg`, `src/i18n/en` (`ninja.js` е само за нинджа)                                                      |
+| визии                    | `src/skins/index.js`                                                                                            |
+| 3D пози                  | `src/human/poses.js` (места на длани и стъпала, наклон на тялото)                                               |
+| мудрите в 3D             | `src/human/hand.js` (`HANDS`)                                                                                   |
+| криите                   | `src/data/kriyas.js` (ред и секунди), движенията им са в `KRIYA_MOVES` в `src/data/exercises.js`                |
+| светлина, постелка       | `src/human/studio.js`                                                                                           |
+| плоските резервни фигури | `src/figure/poses.js` (за браузъри без WebGL 2)                                                                 |
+| планината в „40 дни“     | `scripts/mountain/`                                                                                             |
+| моделите на хората       | `scripts/people/`, после увеличи `VERSION` в `src/human/files.js`                                               |
+| пътя на ръцете           | `npm run ways` след промяна на поза, преход или модел (около 10 мин.; `npm run ways -- hero` само за една поза) |
+| движещото се начало      | `src/gl/homeScene.js` (WebGL 2, без библиотека)                                                                 |
+| думите на водача за сън  | `scripts/sleep_guide.json`, после `scripts/make_sleep_voice.py`                                                 |
+| първото зареждане        | `scripts/vite-first-paint.js`, корицата `#boot` в `index.html`                                                  |
+| размитите картинки       | `scripts/make_previews.py`                                                                                      |
+| игри за ума              | `src/mind/puzzles.js` (задачи), `src/mind/games.js` (области, нива, тестове)                                    |
+| снимки, мудри            | `scripts/import_selfpi.py`, `import_moon.py`, `trace_mudras.py`                                                 |
+| цветове и палитри        | `src/core/palette.js`                                                                                           |
+| музика, лого             | `scripts/make_audio.py`, `make_logo.py`                                                                         |
 
 Напредъкът се пази в браузъра (`localStorage`), а през Game Book Hub и в профила там (`src/boot/gbh.js`: всички ключове с `forma.` без настройките). Резервно копие има в Настройки.
 

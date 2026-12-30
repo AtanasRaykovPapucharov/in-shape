@@ -1,13 +1,10 @@
-import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
 import { routeOf, places } from '@/figure/routes'
 import { finer } from '@/human/finer'
-import { loadModel } from '@/human/load'
-import { makeProbes } from '@/human/floor'
-import { POSES } from '@/human/poses'
-import { makeRest, mirrored, solve, twoBone } from '@/human/solver'
-import { alive, between, inert, settle, stateOf } from '@/human/travel'
+import { twoBone } from '@/human/solver'
+import { alive, between, inert, stateOf } from '@/human/travel'
+import { bodyOf } from './body'
 
 describe('the skin', () => {
   it('gets rounder without cracks', () => {
@@ -37,8 +34,7 @@ describe('the skin', () => {
   it.each(['her', 'him'])(
     'of %s follows no more than four bones and knows where to turn',
     async (who) => {
-      globalThis.fetch = files
-      const m = await loadModel(who)
+      const { model: m } = await bodyOf(who)
       for (const k of ['skin', 'top', 'bottom']) {
         const { position, pivot, skinWeight } = m.parts[k].attributes
         const [p, c] = [new Vector3(), new Vector3()]
@@ -68,23 +64,12 @@ describe('an arm', () => {
   })
 })
 
-const files = async (url) =>
-  new Response(readFileSync(`public/human/${url.split('/').pop().split('?')[0]}`))
-
 describe.each(['her', 'him'])('the movements of %s', (who) => {
   let rest
   let probes
-  const still = {}
-  const place = (id) => {
-    const own = POSES[id] ?? POSES[id.slice(0, -1)]
-    const p = still[id] ?? solve(own, rest)
-    return (still[id] ??= settle(POSES[id] ? p : mirrored(p), rest, probes, own))
-  }
+  let place
   beforeAll(async () => {
-    globalThis.fetch = files
-    const model = await loadModel(who)
-    rest = makeRest(model.bones)
-    probes = makeProbes(model, rest)
+    ;({ rest, probes, place } = await bodyOf(who))
   })
   it('never throw an arm or a leg about', () => {
     const N = 40
@@ -109,13 +94,8 @@ describe.each(['her', 'him'])('the movements of %s', (who) => {
 
 describe('a living body', () => {
   it('keeps its feet in place, lets the arms swing and comes to rest', async () => {
-    globalThis.fetch = files
-    const model = await loadModel('her')
-    const rest = makeRest(model.bones)
-    const probes = makeProbes(model, rest)
-    const [a, b] = ['cat', 'cow'].map((id) =>
-      settle(solve(POSES[id], rest), rest, probes, POSES[id]),
-    )
+    const { rest, probes, place } = await bodyOf('her')
+    const [a, b] = ['cat', 'cow'].map(place)
     let now = null
     const start = alive(a, rest, 0)
     for (let i = 0; i < 240; i++) {
@@ -129,13 +109,8 @@ describe('a living body', () => {
       expect(now.q[n].angleTo(end.q[n]), n).toBeLessThan(0.02)
   })
   it('keeps joined palms together while the body bends', async () => {
-    globalThis.fetch = files
-    const model = await loadModel('her')
-    const rest = makeRest(model.bones)
-    const probes = makeProbes(model, rest)
-    const S = ['armsUpFront', 'sideBend'].map((id) =>
-      settle(solve(POSES[id], rest), rest, probes, POSES[id]),
-    )
+    const { rest, probes, place } = await bodyOf('her')
+    const S = ['armsUpFront', 'sideBend'].map(place)
     const apart = (s) => s.at.LeftHand.distanceTo(s.at.RightHand)
     const most = Math.max(...S.map(apart)) + 0.012
     let now = null

@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three'
+import { makeSurface } from './contact'
 
 /**
  * Keeps a body on top of the floor. A few hundred points of the real skin and clothes are followed;
@@ -28,6 +29,7 @@ const partOf = (bone) => {
 export function makeProbes(model, rest) {
   const all = [...model.bones.map((b) => b.name), ...model.twist.map((t) => t.like)]
   const groups = {}
+  const surface = []
   const seatY = rest.at.LeftUpLeg.y - 0.38 * rest.limb.L.lt
   for (const name of ['skin', 'top', 'bottom']) {
     const g = model.parts[name]
@@ -48,6 +50,7 @@ export function makeProbes(model, rest) {
       const part = /UpLeg/.test(main) && p.y > seatY ? 'Seat' : partOf(main)
       const point = [p, by, new Vector3().fromBufferAttribute(centre, i)]
       ;(groups[part] ??= []).push(point)
+      surface.push([point, main, g.attributes.normal, i])
       // what a kneeling body stands on: the knee itself, not the lower end of the shin
       const side = /^(thigh|shin)([LR])$/.exec(part)?.[2]
       if (side) {
@@ -58,10 +61,10 @@ export function makeProbes(model, rest) {
       }
     }
   }
-  const probes = {}
+  const probes = { surface: makeSurface(surface, rest) }
   for (const part in groups) {
     const list = groups[part]
-    const want = /^[A-Z]/.test(part) ? 40 : 18
+    const want = /^[A-Z]/.test(part) ? 40 : /hand/.test(part) ? 26 : 18
     // the outermost points first: each new one is the farthest from those already taken
     const far = list.map(() => Infinity)
     let pick = 0

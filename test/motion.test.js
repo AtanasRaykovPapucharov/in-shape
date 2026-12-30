@@ -1,16 +1,12 @@
-import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { BREATHS, MOVES } from '@/data/exercises'
 import { danceAt, previewAt, travelSecs } from '@/figure/animate'
 import P, { SUN } from '@/figure/poses'
 import { places, routeOf } from '@/figure/routes'
-import { loadModel } from '@/human/load'
-import { lowest, makeProbes } from '@/human/floor'
-import { POSES } from '@/human/poses'
-import { makeRest, mirrored, solve } from '@/human/solver'
-import { between, settle } from '@/human/travel'
+import { lowest } from '@/human/floor'
+import { between, touches } from '@/human/travel'
+import { bodyOf, specOf } from './body'
 
-const spec = (id) => POSES[id] ?? POSES[id.replace(/2$/, '')]
 const used = [
   ...new Set([
     ...Object.values(MOVES).flatMap((e) =>
@@ -23,7 +19,7 @@ const used = [
 
 describe('routes', () => {
   it('know every pose and every passing place', () => {
-    for (const id of places()) expect(spec(id), id).toBeTruthy()
+    for (const id of places()) expect(specOf(id), id).toBeTruthy()
     for (const id of used) expect(places(), id).toContain(id)
   })
   it('lead from every exercise to every other one in a few natural steps', () => {
@@ -51,28 +47,19 @@ describe('routes', () => {
 describe.each(['her', 'him'])('the body of %s', (body) => {
   let rest
   let probes
-  const still = {}
-  const place = (id) => {
-    if (!still[id]) {
-      const p = solve(spec(id), rest)
-      still[id] = settle(POSES[id] ? p : mirrored(p), rest, probes, spec(id))
-    }
-    return still[id]
-  }
+  let place
   const deepest = (s) =>
-    Object.keys(probes).reduce(
-      (a, part) => {
-        const y = lowest(probes, part, s.W, s.at)
-        return y < a[0] ? [y, part] : a
-      },
-      [0, ''],
-    )
+    Object.keys(probes)
+      .filter((part) => Array.isArray(probes[part]))
+      .reduce(
+        (a, part) => {
+          const y = lowest(probes, part, s.W, s.at)
+          return y < a[0] ? [y, part] : a
+        },
+        [0, ''],
+      )
   beforeAll(async () => {
-    globalThis.fetch = async (url) =>
-      new Response(readFileSync(`public/human/${url.split('/').pop().split('?')[0]}`))
-    const model = await loadModel(body)
-    rest = makeRest(model.bones)
-    probes = makeProbes(model, rest)
+    ;({ rest, probes, place } = await bodyOf(body))
   })
 
   it('lies, sits and stands on the floor, not in it', () => {
@@ -96,6 +83,21 @@ describe.each(['her', 'him'])('the body of %s', (body) => {
       for (const part of ['handL', 'handR'])
         expect(low(place(id), part), `${id}: ${part}`).toBeLessThan(0.01)
   })
+  it('keeps its hands and forearms out of its legs and its trunk', () => {
+    const deep = (s) => Math.max(...touches(s, rest, probes).map((x) => x.most))
+    // measured with the skin itself; a palm that lies on a knee presses in a little
+    for (const id of places()) expect(deep(place(id)), id).toBeLessThan(0.014)
+    for (const a of places())
+      for (const b of places()) {
+        const { stops, at } = routeOf(a, b)
+        if (a === b || stops.length > 2) continue
+        for (let k = 1; k < 12; k++) {
+          const s = between(stops.map(place), at, (k / 12) * at[1], rest, probes)
+          // after a change of a pose or a route: npm run ways
+          expect(deep(s), `${a} > ${b} at ${k}/12`).toBeLessThan(0.02)
+        }
+      }
+  }, 120000)
   it('stays above the floor on the way from one pose to the next', () => {
     for (const a of places())
       for (const b of places()) {

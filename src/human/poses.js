@@ -610,7 +610,7 @@ export const POSES = {
     sp: [40, 0, 0],
     hd: [20, 0, 0],
     l: { a: [0.1, 0.067, 0.35], k: [0.05, 1, 0.2], t: [0.04, 0, 1] },
-    a: { u: [0.2, -0.45, 1], f: [0.05, 0.1, 1], p: [-1, 0, 0] },
+    a: { u: [0.36, -0.45, 1], f: [0.04, 0.1, 1], p: [-1, 0, 0] },
   },
   kneesIn: {
     ...supine,
@@ -671,10 +671,10 @@ const onShoulders = {
 const belly = { aL: POSES.meditateBelly.aL, aR: POSES.meditateBelly.aR }
 const soles = (k) => ({ a: [0.032, 0.055, 0.31], k, t: [0.1, 0, 1], s: [1, 0.35, 0] })
 const feetHeld = {
-  h: [0.075, 0.12, 0.33],
-  el: [1, -0.1, -0.6],
-  d: [-0.45, -0.45, 0.8],
-  p: [-0.6, -0.8, 0],
+  h: [0.07, 0.15, 0.35],
+  el: [0.35, -0.2, -1],
+  d: [-0.25, -0.5, 1],
+  p: [-0.6, -1, -0.3],
   g: 'hold',
 }
 const clasped = {
@@ -746,6 +746,16 @@ Object.assign(POSES, {
     sp: [-6, 0, 0],
     a: { ...clasped, u: [0.22, -1, -0.3], f: [-0.3, -1, -0.34] },
   }),
+  // on the way behind the back the hands pass beside the hips
+  heroAside: heels({
+    a: {
+      on: 'chest',
+      u: [0.5, -0.8, -0.35],
+      f: [0.3, -0.75, 0.35],
+      d: [0.15, -1, 0.2],
+      p: [-1, 0, 0],
+    },
+  }),
   yogaMudra: { ...POSES.child, a: clasped },
 })
 for (let i = 0; i < 8; i++) {
@@ -770,14 +780,25 @@ const hugged = (by) => {
     sp: [40, 0, 0],
     hd: [38, 0, 0],
     l: { th: turn([0.12, 0.88, -0.46]), sh: turn([-0.08, -0.12, 1]), t: turn([0, 0.5, 0.8]) },
+    // the hands hold the thighs from behind, just under the knees
     a: {
-      on: 'chest',
-      u: [0.35, -0.75, 0.75],
-      f: [-0.35, -0.5, 0.95],
-      d: [-0.8, -0.3, 0.6],
-      p: [-0.5, 0.3, -1],
+      h: turn([0.205, 0.2, -0.045]).map((v, i) => (i === 1 ? v + 0.1 : v)),
+      el: turn([1, -0.5, -0.3]),
+      d: turn([-1, 0.25, 0.3]),
+      p: turn([-0.35, -0.46, -0.88]),
       g: 'hold',
     },
   }
 }
-Object.assign(POSES, { kneesHug: hugged(0), rockUp: hugged(-52), rockBack: hugged(38) })
+Object.assign(POSES, {
+  kneesHug: hugged(0),
+  rockUp: hugged(-52),
+  rockBack: hugged(38),
+  // before the hands take hold of the legs they pass beside them
+  kneesReach: {
+    ...hugged(0),
+    sp: [22, 0, 0],
+    hd: [24, 0, 0],
+    a: { h: [0.33, 0.27, 0], el: [1, -0.5, -0.3], d: [-0.2, 0.6, 0.7], p: [-1, 0, 0], g: 'relax' },
+  },
+})

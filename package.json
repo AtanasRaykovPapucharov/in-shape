@@ -12,6 +12,7 @@
     "build": "quasar build",
     "postinstall": "quasar prepare --silent",
     "test": "vitest run",
+    "ways": "node scripts/people/ways.mjs",
     "check": "npm run lint:check && npm test && npm run build"
   },
   "dependencies": {

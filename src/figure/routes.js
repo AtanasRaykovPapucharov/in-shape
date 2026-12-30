@@ -33,8 +33,8 @@ meditate push .8 | push push2 .7 | meditate wingsIn .8 | wingsIn wingsOut .7 | w
 meditate heartHands 1 | heartHands browHands .9 | meditate browHands 1 | meditate neckTurn .8 | neckTurn neckTurn2 1
 elbowTwist elbowTwist2 1 | meditateBelly laughA .6 | meditateBelly laughB .5 | laughA laughB .4
 meditate butterflyDown 1 | butterflyDown butterflyUp .7
-hero flexF .6 | hero flexB .6 | flexF flexB .8 | hero satA 1 | satA satB .4 | hero heroClasp 1 | heroClasp yogaMudra 1.4
-kneesIn kneesHug .9 | seatedKnees rockUp .9 | rockUp kneesHug .8 | kneesHug rockBack .8
+hero flexF .6 | hero flexB .6 | flexF flexB .8 | hero satA 1 | satA satB .4 | hero heroAside .6 | heroAside heroClasp .7 | heroClasp yogaMudra 1.4
+kneesIn kneesReach .8 | kneesReach kneesHug .7 | seatedKnees rockUp .9 | rockUp kneesHug .8 | kneesHug rockBack .8
 `
 
 const twin = (id) => (id.endsWith('2') ? id.slice(0, -1) : `${id}2`)
