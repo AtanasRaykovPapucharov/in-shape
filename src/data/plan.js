@@ -98,6 +98,9 @@ const SIDE = [20, 25, 30, 38, 45]
 const MOVE = [40, 45, 50, 55, 60]
 const BREATH = [60, 90, 120, 150, 180]
 const RELAX = [90, 120, 150, 180, 240]
+/** What people come for; several at once are fine. */
+export const GOALS = ['energy', 'calm', 'back', 'strong']
+
 export const LEVELS = { gentle: 0.7, normal: 1, strong: 1.3 }
 export const SUN_BEAT = 5
 const five = (n) => Math.max(10, Math.round(n / 5) * 5)

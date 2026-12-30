@@ -23,6 +23,8 @@
         <q-icon :name="l.icon" size="26px" />
         <span>{{ $t(`nav.${l.key}`) }}</span>
       </router-link>
+      <!-- on a phone there is no side menu: there it stands at the end of the settings -->
+      <HubLink class="to-hub" />
     </nav>
     <q-page-container class="page-body">
       <router-view />
@@ -34,6 +36,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
+import HubLink from '@/components/HubLink.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import { passage } from '@/composables/usePassage'
 import { WORLDS } from '@/data/worlds'
@@ -93,7 +96,8 @@ body {
   background: var(--nav);
   border-top: 1px solid var(--line);
 
-  .brand {
+  .brand,
+  .to-hub {
     display: none;
   }
   .link {
@@ -156,12 +160,20 @@ body .main .page-body {
     padding: 28px 16px;
     border-top: 0;
     border-right: 1px solid var(--line);
+    overflow-y: auto;
 
     .brand {
       display: block;
       height: 30px;
       margin: 0 8px 28px;
       color: var(--ink);
+    }
+    .to-hub {
+      display: block;
+      flex: none;
+      margin: auto 8px 0;
+      --gbh-link-bg: #1a1730;
+      padding-top: 16px;
     }
     .dots {
       display: none;

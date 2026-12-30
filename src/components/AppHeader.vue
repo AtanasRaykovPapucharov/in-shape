@@ -1,8 +1,6 @@
 <template>
   <!-- the name and the way to the profile stay on screen while the page moves -->
   <header class="app-head" :class="{ solid: solid || scrolled }">
-    <!-- обратно към Game Book Hub (блокът „Apps“; на телефон – само кръглият знак) -->
-    <gbh-hub-link to="apps" class="hub"></gbh-hub-link>
     <router-link to="/" class="name"><AppLogo /></router-link>
     <router-link to="/me" class="me" :aria-label="$t('nav.me')">
       <img v-if="face" :src="face" alt="" />
@@ -33,7 +31,8 @@ import { iBody } from '@/icons'
 defineProps({ solid: Boolean })
 
 /** The portrait is drawn once for every look and kept, so the first screen needs no 3D for it. */
-const KEY = 'forma.face.v2'
+// not „forma.“: the hub sends everything with that prefix to the cloud
+const KEY = 'inshape.portrait.v1'
 const look3d = useLook3d()
 const options = computed(() => ({
   kind: 'person',

@@ -47,6 +47,7 @@
     </div>
 
     <div class="stage" :class="{ hands: mudra }">
+      <MudraMode v-if="mudra" class="mode" />
       <div class="arena">
         <BreathFlower
           v-if="step.type === 'breath' && step.id !== 'walk'"
@@ -59,6 +60,7 @@
           live
           turn
           class="palm"
+          :class="{ flat: !settings.mudras3d }"
           :style="{ transform: `scale(${0.88 + 0.16 * figure.breath})` }"
         />
         <span v-if="showHand && !mudra" class="seal"><HandMudra :id="game.profile.mudra" /></span>
@@ -140,6 +142,7 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import BreathFlower from '@/components/BreathFlower.vue'
 import HandMudra from '@/components/HandMudra.vue'
+import MudraMode from '@/components/MudraMode.vue'
 import FoeFigure from '@/components/FoeFigure.vue'
 import HeroFigure from '@/components/HeroFigure.vue'
 import ShurikenIcon from '@/components/ShurikenIcon.vue'
@@ -478,6 +481,17 @@ onBeforeUnmount(() => {
   inset: 8%;
   width: 84%;
   height: 84%;
+  &.flat {
+    inset: 17%;
+    width: 66%;
+    height: 66%;
+  }
+}
+.mode {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  top: 12px;
 }
 .flower {
   position: absolute;

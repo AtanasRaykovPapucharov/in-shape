@@ -21,7 +21,6 @@ export default {
   dojo: {
     free: 'Свободно доджо',
   },
-  world: { mudras: '24 печата с ръце' },
   me: {
     look: 'Снаряжение',
     outfit: 'Костюм',

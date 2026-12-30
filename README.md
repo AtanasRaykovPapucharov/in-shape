@@ -54,12 +54,13 @@ npm run check      # форматиране, lint, тестове и build
 | цветове и палитри        | `src/core/palette.js`                                                        |
 | музика, лого             | `scripts/make_audio.py`, `make_logo.py`                                      |
 
-Напредъкът се пази само в браузъра (`localStorage`). Резервно копие има в Настройки.
+Напредъкът се пази в браузъра (`localStorage`), а през Game Book Hub и в профила там (`src/boot/gbh.js`: всички ключове с `forma.` без настройките). Резервно копие има в Настройки.
 
 ## 3D
 
 - Всички фигури се рисуват от един общ WebGL 2 рендерер (`src/human/stage.js`) в обикновени `canvas` елементи (`View3D.vue`). Кодът и моделите се зареждат чак когато потрябват: около 0,9 MB на човек, после работят офлайн.
 - На телефон пръстът винаги скролва. Катинарът „Завърти“ отключва фигурата, а тя се заключва сама след няколко секунди или щом излезе от екрана. С мишка се върти направо.
+- Мудрите са рисунки, а бутонът „3D“ ги превключва на 3D ръка (`settings.mudras3d`).
 - Без WebGL 2 се показват плоските рисунки.
 - Нови модели: `pip install numpy scipy pillow`, `HUMAN_ASSETS=<humanforge>/assets/human python3 people.py`, после `pack.py`, `tex.py`, `hand.py` с папката `public/human`.
 - Нова планина: `pip install bpy`, `python3 hill.py all 2 32`, `python3 hill.py all 1.1 20 wide`, `python3 clouds.py .9 22`, `python3 export.py . ../../public/worlds`.

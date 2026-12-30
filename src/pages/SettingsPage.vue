@@ -174,6 +174,7 @@
           @click="resetting = true"
         />
       </section>
+      <HubLink class="to-hub" />
     </div>
 
     <q-dialog v-model="importing">
@@ -217,6 +218,7 @@ import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
 import ColorStudio from '@/components/ColorStudio.vue'
 import HealthPicker from '@/components/HealthPicker.vue'
+import HubLink from '@/components/HubLink.vue'
 import SkinPicker from '@/components/SkinPicker.vue'
 import { useGame } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
@@ -294,6 +296,14 @@ function reset() {
 }
 h1 {
   margin-bottom: 28px;
+}
+// a phone has no side menu, so the way back to the hub ends this page
+.to-hub {
+  display: block;
+  margin-top: 36px;
+  @media (min-width: 960px) {
+    display: none;
+  }
 }
 .cols {
   display: grid;

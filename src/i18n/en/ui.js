@@ -200,6 +200,7 @@ export default {
     how: 'Fingers',
     practice: 'Hold for 2 minutes',
     prev: 'Previous mudra',
+    seeIn3d: 'Show the mudras in 3D',
     nextOne: 'Next mudra',
   },
   sleep: {
@@ -356,7 +357,8 @@ export default {
     levels: { gentle: 'Gentle', normal: 'Normal', strong: 'Strong' },
     health: 'Health',
     data: 'Data',
-    dataText: 'Everything is stored on this device only.',
+    dataText:
+      'Your progress is kept on this device. If you open the app from your Game Book Hub profile, some of it is kept there too.',
     export: 'Copy a backup',
     exported: 'The backup is on your clipboard. Keep it in a note or a file.',
     exportFail: 'The clipboard is not available. Select the text and copy it by hand.',
@@ -386,6 +388,8 @@ export default {
     name: 'What should we call you?',
     nameHint: 'Your name or nickname',
     goal: 'What are you after?',
+    goalText: 'Choose one or more.',
+    goalAll: 'All of them',
     goals: {
       energy: 'More energy',
       calm: 'Less stress',

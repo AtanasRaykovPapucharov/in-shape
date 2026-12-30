@@ -15,6 +15,7 @@ const defaults = () => ({
   guideVoice: 'her', // her | him, the voice that leads into sleep
   cues: true,
   haptics: true,
+  mudras3d: false, // the 24 hands: drawings or 3D
   freePace: false,
 })
 

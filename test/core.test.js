@@ -138,6 +138,12 @@ describe('game', () => {
     const text = game.exportJson()
     game.reset()
     expect(game.importJson(text)).toBe(true)
+    // a backup from the time when only one goal could be chosen
+    const old = JSON.parse(text)
+    old.state.profile.goal = 'calm'
+    delete old.state.profile.goals
+    expect(game.importJson(JSON.stringify(old))).toBe(true)
+    expect(game.profile.goals).toEqual(['calm'])
     expect(game.done).toBe(1)
     for (const bad of ['', '{}', 'null', '{"kind":"vlez-vav-forma"}', text.replace('"1":', '"7":')])
       expect(game.importJson(bad), bad).toBe(false)

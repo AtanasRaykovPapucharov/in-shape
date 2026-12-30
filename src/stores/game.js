@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { mergeState, storage } from '@/core/storage'
 import { isoDate } from '@/core/dates'
 import { hitStreak, settleStreak } from '@/core/streak'
-import { DAYS, FIRST_DAY, TEST_DAYS, altitude, isGuardian, stageOf } from '@/data/plan'
+import { GOALS, DAYS, FIRST_DAY, TEST_DAYS, altitude, isGuardian, stageOf } from '@/data/plan'
 import {
   BADGES,
   MEMORY_GOAL,
@@ -37,7 +37,7 @@ const defaults = () => ({
   ready: false,
   profile: {
     name: '',
-    goal: 'energy',
+    goals: [], // any of GOALS
     level: 'normal',
     conditions: [],
     body: 'her',
@@ -67,12 +67,20 @@ const defaults = () => ({
   mindTests: [], // { date, kind, secs, total, areas }
 })
 
+/** One goal was kept as `goal` before several could be chosen. */
+const goalsFrom = (profile) => {
+  const list = Array.isArray(profile?.goals) ? profile.goals : [profile?.goal]
+  return GOALS.filter((g) => list.includes(g))
+}
+
 /** Everything worth saving; `today` is always read from the clock. */
 const saved = (state) => Object.fromEntries(Object.entries(state).filter(([k]) => k !== 'today'))
 
 export const useGame = defineStore('game', {
   state: () => {
-    const state = { ...mergeState(defaults(), storage.get(KEY)), today: isoDate() }
+    const kept = storage.get(KEY)
+    const state = { ...mergeState(defaults(), kept), today: isoDate() }
+    state.profile.goals = goalsFrom(kept?.profile)
     state.profile.mudra = knownMudra(state.profile.mudra)
     state.mindTests = state.mindTests.filter((t) => t?.areas)
     return state
@@ -355,6 +363,7 @@ export const useGame = defineStore('game', {
         if (data?.kind !== EXPORT_KIND || !data.state) return false
         const next = mergeState(defaults(), data.state)
         next.profile.mudra = knownMudra(next.profile.mudra)
+        next.profile.goals = goalsFrom(data.state.profile)
         next.mindTests = next.mindTests.filter((t) => t?.areas)
         const count = Object.keys(next.days).length
         for (let d = 1; d <= count; d++) if (!next.days[d]?.date) return false

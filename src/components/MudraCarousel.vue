@@ -33,6 +33,7 @@
           />
         </div>
       </div>
+      <MudraMode class="mode" />
       <q-btn round flat :icon="iBack" class="step" :aria-label="$t('world.prev')" @click="go(-1)" />
       <q-btn
         round
@@ -75,8 +76,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import HandMudra from './HandMudra.vue'
+import MudraMode from './MudraMode.vue'
 import { useGame } from '@/stores/game'
 import { useSession } from '@/stores/session'
+import { useSettings } from '@/stores/settings'
 import { reducedMotion } from '@/composables/useClock'
 import { MUDRAS } from '@/data/rewards'
 import { worldUrl } from '@/data/worlds'
@@ -88,12 +91,17 @@ const props = defineProps({ all: Boolean })
 const router = useRouter()
 const game = useGame()
 const session = useSession()
+const settings = useSettings()
 const track = ref(null)
 const strip = ref(null)
 const index = ref(Math.max(0, MUDRAS.indexOf(game.profile.mudra)))
 const current = computed(() => MUDRAS[index.value])
 /** The hand is unlocked for turning: the row stays where it is. */
 const free = ref(false)
+watch(
+  () => settings.mudras3d,
+  () => (free.value = false),
+)
 /** Nothing here is downloaded before the visitor scrolls close to it. */
 const near = ref(false)
 const sight = new IntersectionObserver(
@@ -163,7 +171,7 @@ function practice() {
 
 <style lang="scss" scoped>
 .mudras {
-  --hand: min(74vw, 44svh, 380px);
+  --hand: min(66vw, 42svh, 340px);
   padding: 56px 0 48px;
   background: radial-gradient(circle at 50% 38%, var(--deep-2), var(--deep) 62%);
   color: #fff;
@@ -235,6 +243,13 @@ function practice() {
     transform: none;
     filter: drop-shadow(0 0 22px rgb(143 178 255 / 0.55));
   }
+}
+// in the empty corner over the right arrow
+.mode {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  top: 0;
 }
 .step {
   position: absolute;

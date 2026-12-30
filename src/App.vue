@@ -9,7 +9,8 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/stores/settings'
 import { useGame } from '@/stores/game'
-import { pictures } from '@/data/worlds'
+import { MUDRAS } from '@/data/rewards'
+import { mudraUrl, pictures } from '@/data/worlds'
 import { filesFor } from '@/human/files'
 import { useLook3d } from '@/composables/use3d'
 import { saveData, whenCalm } from '@/core/calm'
@@ -61,7 +62,7 @@ function goOffline() {
       // what was loaded before the worker took over has to pass through it once more
       for (const { name } of performance.getEntriesByType('resource'))
         if (/\/assets\//.test(name)) fetch(name, { priority: 'low' }).catch(() => {})
-      for (const u of [...pictures(), ...filesFor(player.value)])
+      for (const u of [...pictures(), ...MUDRAS.map(mudraUrl), ...filesFor(player.value)])
         fetch(u, { priority: 'low' }).catch(() => {})
       // every alphabet of the typeface, not only the letters seen so far
       for (const f of document.fonts) f.load().catch(() => {})
