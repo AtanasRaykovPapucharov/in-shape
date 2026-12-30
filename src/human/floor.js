@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Quaternion, Vector3 } from 'three'
 
 /**
  * Keeps a body on top of the floor. A few hundred points of the real skin and clothes are followed;
@@ -35,6 +35,7 @@ export function makeProbes(model, rest) {
     const pos = g.attributes.position
     const si = g.attributes.skinIndex
     const sw = g.attributes.skinWeight
+    const centre = g.attributes.pivot
     for (let i = 0; i < pos.count; i++) {
       const by = {}
       for (let k = 0; k < 4; k++) {
@@ -45,7 +46,7 @@ export function makeProbes(model, rest) {
       const p = new Vector3().fromBufferAttribute(pos, i)
       // the seat hangs on the thigh bones, but it belongs to the trunk
       const part = /UpLeg/.test(main) && p.y > seatY ? 'Seat' : partOf(main)
-      ;(groups[part] ??= []).push([p, by])
+      ;(groups[part] ??= []).push([p, by, new Vector3().fromBufferAttribute(centre, i)])
     }
   }
   const probes = {}
@@ -57,11 +58,12 @@ export function makeProbes(model, rest) {
     let pick = 0
     probes[part] = []
     for (let n = 0; n < Math.min(want, list.length); n++) {
-      const [p, by] = list[pick]
+      const [p, by, c] = list[pick]
       const sum = Object.values(by).reduce((a, b) => a + b, 0)
-      probes[part].push(
-        Object.entries(by).map(([bone, w]) => [bone, w / sum, p.clone().sub(rest.at[bone])]),
-      )
+      probes[part].push({
+        out: p.clone().sub(c),
+        bones: Object.entries(by).map(([bone, w]) => [bone, w / sum, c.clone().sub(rest.at[bone])]),
+      })
       let best = -1
       for (let i = 0; i < list.length; i++) {
         far[i] = Math.min(far[i], list[i][0].distanceToSquared(p))
@@ -73,12 +75,23 @@ export function makeProbes(model, rest) {
 }
 
 const v = new Vector3()
+const q = new Quaternion()
 /** The lowest point of a part in a pose given by the turns `W` and places `at` of the bones. */
 export function lowest(probes, part, W, at) {
   let low = Infinity
-  for (const p of probes[part] ?? []) {
+  for (const { out, bones } of probes[part] ?? []) {
+    // the same sum as on the screen, see skin.js
     let y = 0
-    for (const [bone, w, off] of p) y += w * (v.copy(off).applyQuaternion(W[bone]).y + at[bone].y)
+    let first = null
+    q.set(0, 0, 0, 0)
+    for (const [bone, w, off] of bones) {
+      const b = W[bone]
+      y += w * (v.copy(off).applyQuaternion(b).y + at[bone].y)
+      first ??= b
+      const s = first.dot(b) < 0 ? -w : w
+      q.set(q.x + b.x * s, q.y + b.y * s, q.z + b.z * s, q.w + b.w * s)
+    }
+    y += v.copy(out).applyQuaternion(q.normalize()).y
     if (y < low) low = y
   }
   return low

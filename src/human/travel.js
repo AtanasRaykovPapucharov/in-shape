@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three'
 import { lowest } from './floor'
-import { align, twoBone } from './solver'
+import { align, stretch, twoBone } from './solver'
 
 /**
  * Movement between solved poses. Hands and feet that carry weight stay where they are or take a step;
@@ -58,6 +58,10 @@ const hingeOf = (s, rest, [id, side, names]) =>
   limbOf(rest, id)[2]
     .clone()
     .applyQuaternion(s.W[side + names[1]])
+const moreOf = (s, rest, limb) => {
+  const [, , , l1, l2] = limbOf(rest, limb[0])
+  return stretch(s.at[limb[1] + limb[2][3]].distanceTo(s.at[limb[1] + limb[2][1]]), l1, l2)
+}
 /** Turns one bone and everything that hangs on it. */
 function setTurn(s, rest, bone, w) {
   const up = rest.bones[rest.bones[rest.index[bone]].parent]?.name
@@ -66,18 +70,25 @@ function setTurn(s, rest, bone, w) {
   follow(s, rest, bone)
 }
 /** Bends one arm or leg around its hinge `n` so that its end comes to `t`, turned as `turn`. */
-function reach(s, rest, [id, side, names], t, turn, n) {
+function reach(s, rest, [id, side, names], t, turn, n, more) {
   const [r1, r2, rn, l1, l2] = limbOf(rest, id)
   const [, a, b, c] = names.map((x) => side + x)
   const d = t.clone().sub(s.at[a]).normalize()
   const hinge = n.clone().addScaledVector(d, -n.dot(d)).normalize()
-  const [up, low] = twoBone(s.at[a], t, l1, l2, new Vector3().crossVectors(d, hinge))
+  const [up, low] = twoBone(
+    s.at[a],
+    t,
+    l1,
+    l2,
+    new Vector3().crossVectors(d, hinge),
+    more ?? stretch(s.at[a].distanceTo(s.at[c]), l1, l2),
+  )
   setTurn(s, rest, a, align(r1, rn, up, hinge))
   setTurn(s, rest, b, align(r2, rn, low, hinge))
   setTurn(s, rest, c, turn)
 }
 /** `reach` for a goal; a leg on its knee bends so that the knee stays in its place. */
-function toward(s, rest, { limb, t, q, n, knee }) {
+function toward(s, rest, { limb, t, q, n, knee, more }) {
   let hinge = n
   if (knee) {
     const from = s.at[limb[1] + limb[2][1]]
@@ -88,7 +99,7 @@ function toward(s, rest, { limb, t, q, n, knee }) {
       .addScaledVector(own, own.dot(n) > 0 ? 40 : 0)
       .normalize()
   }
-  reach(s, rest, limb, t, q, hinge)
+  reach(s, rest, limb, t, q, hinge, more)
 }
 
 /** A solved pose with everything the movement needs to know about it. */
@@ -103,6 +114,7 @@ export function stateOf(p, rest) {
       n: hingeOf(s, rest, limb),
       held: Boolean(p.pins[limb[0]]),
       knee: s.at[limb[1] + limb[2][2]].clone(),
+      more: moreOf(s, rest, limb),
     }
     // a knee on the floor carries weight and stays where it is
     const e = s.ends[limb[0]]
@@ -261,15 +273,98 @@ export function between(states, at, u, rest, probes) {
       goal.q = out.W[c].clone().slerp(on.q, w)
       goal.n = swing(hingeOf(out, rest, limb), on.n, w)
     }
+    // as straight as it is at both ends of the way, without a snap in between
+    const now = moreOf(out, rest, limb)
+    const held = a.held && b.held ? a.more + (b.more - a.more) * s : (a.held ? a : b).more
+    goal.more = now + (held - now) * w
     goal.w = w
     goals[id] = goal
   }
   for (const id in goals) toward(out, rest, goals[id])
+  keepClear(out, rest, goals, A, B, s)
   if (probes) keepAbove(out, rest, probes, goals)
   // enough to set off again from the middle of the way
   out.pins = {}
   for (const id in goals) if (!goals[id].loose && goals[id].w > 0.5) out.pins[id] = goals[id]
   return out
+}
+
+// ---- the trunk and the legs as a few round bars: [name, from, to, how much of the start to skip, radius]
+const BARS = [
+  ['belly', 'Hips', 'Spine1', 0, 0.085],
+  ['chest', 'Spine1', 'Spine2', 0, 0.085],
+  ['head', 'Neck', 'Head', 0.6, 0.06],
+  ['thighL', 'LeftUpLeg', 'LeftLeg', 0.2, 0.055],
+  ['thighR', 'RightUpLeg', 'RightLeg', 0.2, 0.055],
+  ['shinL', 'LeftLeg', 'LeftFoot', 0, 0.04],
+  ['shinR', 'RightLeg', 'RightFoot', 0, 0.04],
+]
+const ax = new Vector3()
+const p0 = new Vector3()
+const out_ = new Vector3()
+/** How deep `p` with the radius `r` is in a bar, and in `out_` the way out. */
+function depth(s, [, a, b, skip, R], p, r, k) {
+  p0.copy(s.at[a])
+  ax.copy(s.at[b]).sub(p0)
+  p0.addScaledVector(ax, skip)
+  ax.multiplyScalar(1 - skip)
+  const t = clamp(out_.copy(p).sub(p0).dot(ax) / ax.lengthSq())
+  out_.copy(p).sub(p0).addScaledVector(ax, -t)
+  const d = out_.length()
+  out_.divideScalar(d || 1)
+  return (r + R) * k - d
+}
+const hand = new Vector3()
+/** The two places of an arm that are watched: the knuckles and the middle of the forearm. */
+const spots = (s, side) => [
+  [hand.copy(s.at[`${side}HandMiddle1`]), 0.018, 1],
+  [s.at[`${side}ForeArm`].clone().lerp(s.at[`${side}Hand`], 0.6), 0.028, 1.4],
+]
+/** What touches in a still pose (a hand on a knee) is meant to; remembered with the pose. */
+function touching(s, rest) {
+  if (s.touch) return s.touch
+  const k = rest.leg / 0.7655
+  s.touch = {}
+  for (const side of ['Left', 'Right'])
+    spots(s, side).forEach(([p, r], i) =>
+      BARS.forEach((bar) => (s.touch[side + i + bar[0]] = Math.max(0, depth(s, bar, p, r, k)))),
+    )
+  return s.touch
+}
+/** An arm on its way goes around the body, not through it. */
+function keepClear(s, rest, goals, A, B, t) {
+  const k = rest.leg / 0.7655
+  const [a, b] = [touching(A, rest), touching(B, rest)]
+  for (const limb of LIMBS.slice(0, 2)) {
+    const [id, side, names] = limb
+    for (let n = 0; n < 2; n++) {
+      const push = new Vector3()
+      spots(s, side).forEach(([p, r, far], i) => {
+        for (const bar of BARS) {
+          const key = side + i + bar[0]
+          const d = depth(s, bar, p, r, k) - (a[key] + (b[key] - a[key]) * t)
+          if (d <= 0) continue
+          // over a leg rather than under it; softly, where both sides are equally near
+          if (bar[0][0] === 't' || bar[0][0] === 's') out_.y = Math.max(out_.y, 0) + 0.7
+          push.addScaledVector(out_.normalize(), Math.min(0.05, d) * far)
+        }
+      })
+      const g = goals[id]
+      // a hand that is led keeps its place at both ends of the way
+      if (g && A.ends[id].held && B.ends[id].held) push.multiplyScalar(glide((1 - g.w) / 0.5))
+      if (push.lengthSq() < 1e-8) break
+      const c = side + names[3]
+      const moved = {
+        limb,
+        t: s.at[c].clone().add(push),
+        q: s.W[c].clone(),
+        n: hingeOf(s, rest, limb),
+        more: moreOf(s, rest, limb),
+      }
+      toward(s, rest, moved)
+      if (g) Object.assign(g, { t: moved.t, n: moved.n })
+    }
+  }
 }
 
 /** Lifts whatever would be under the floor. `goals`: the ends of limbs that are led by the hand. */

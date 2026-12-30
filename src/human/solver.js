@@ -71,10 +71,26 @@ export function makeRest(bones) {
   return rest
 }
 
+const SOFT = 0.025
+/**
+ * The last few percent of the length are given up softly, a limb pulled quite straight would snap.
+ * `more`: how much further than its goal it reaches out, so that what is straight stays straight.
+ */
+const spare = (len, full) => {
+  const near = full * (1 - SOFT)
+  if (len <= near) return 0
+  return near - full * SOFT * Math.log(Math.max(0.02, (full - len) / (full * SOFT))) - len
+}
+/** The `more` for a limb that is stretched to `len` now. */
+export const stretch = (len, l1, l2) => spare(Math.min(len, l1 + l2), l1 + l2)
+
 /** Where the middle joint goes, for a target `t`, two lengths and a hint `pole`. */
-export function twoBone(from, t, l1, l2, pole) {
+export function twoBone(from, t, l1, l2, pole, more = 0) {
   const d = t.clone().sub(from)
-  const len = Math.min(d.length(), (l1 + l2) * 0.9995)
+  const full = l1 + l2
+  const near = full * (1 - SOFT)
+  const far = d.length() + more
+  const len = far <= near ? far : full - full * SOFT * Math.exp((near - far) / (full * SOFT)) - 1e-6
   d.normalize()
   const a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + len * len - l2 * l2) / (2 * l1 * len))))
   const p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize()
@@ -82,6 +98,14 @@ export function twoBone(from, t, l1, l2, pole) {
   const end = from.clone().addScaledVector(d, len)
   const low = end.sub(from.clone().addScaledVector(up, l1)).normalize()
   return [up, low]
+}
+
+/** How far a palm turns up or down without the help of the shoulder. */
+const TURN = 1.15
+/** The turn of `q` around `axis`, in radians from -π to π. */
+function twistOf(q, axis) {
+  const t = 2 * Math.atan2((q.x * axis.x + q.y * axis.y + q.z * axis.z) / axis.length(), q.w)
+  return t > Math.PI ? t - 2 * Math.PI : t < -Math.PI ? t + 2 * Math.PI : t
 }
 
 const SPINE = [
@@ -223,16 +247,26 @@ export function solve(spec, rest) {
     const n = new Vector3().crossVectors(up, low)
     if (n.length() < 0.06) n.crossVectors(up, pole.clone().negate())
     n.normalize()
-    W[`${side}Arm`] = align(l.u, l.un, up, n)
-    chain(`${side}ForeArm`, `${side}Arm`, align(l.f, l.un, low, n))
-    const fore = W[`${side}ForeArm`]
-    let hand = fore.clone()
-    if (a.d || a.p) {
+    const place = () => {
+      W[`${side}Arm`] = align(l.u, l.un, up, n)
+      chain(`${side}ForeArm`, `${side}Arm`, align(l.f, l.un, low, n))
+      const fore = W[`${side}ForeArm`]
+      if (!a.d && !a.p) return fore.clone()
       const d = a.d ? dirOf(a.d) : low
       const p = a.p ? dirOf(a.p) : l.palm.clone().applyQuaternion(fore)
-      hand = align(l.fingers, l.palm, d, p)
-    } else if (a.roll)
-      hand = new Quaternion().setFromAxisAngle(low, a.roll * mirror * RAD).multiply(fore)
+      return align(l.fingers, l.palm, d, p)
+    }
+    let hand = place()
+    // a forearm turns only so far; with a straight arm the rest of the turn comes from the shoulder
+    const turned = twistOf(W[`${side}ForeArm`].clone().invert().multiply(hand), l.f)
+    const over = turned - Math.max(-TURN, Math.min(TURN, turned))
+    const straight = Math.max(0, Math.min(1, (up.dot(low) - 0.8) / 0.17))
+    if (over && straight) {
+      const line = up.clone().multiplyScalar(l.lu).addScaledVector(low, l.lf).normalize()
+      const by = new Quaternion().setFromAxisAngle(line, over * straight)
+      for (const x of [up, low, n]) x.applyQuaternion(by)
+      hand = place()
+    }
     chain(`${side}Hand`, `${side}ForeArm`, hand)
     bendFingers(rest, s, a.g ?? 'relax', local)
     if (a.h && !a.free) pins[`a${s}`] = { t: at[`${side}Hand`].clone(), q: hand, pole }

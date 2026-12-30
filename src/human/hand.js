@@ -1,13 +1,5 @@
-import {
-  Bone,
-  Group,
-  Matrix4,
-  MeshStandardMaterial,
-  Quaternion,
-  Skeleton,
-  SkinnedMesh,
-  Vector3,
-} from 'three'
+import { Bone, Group, Matrix4, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3 } from 'three'
+import { TurnSkeleton } from './skin'
 import { loadModel, loadTexture } from './load'
 import { fleshy } from './person'
 import { bendFingers, makeRest, turnAround } from './solver'
@@ -284,7 +276,7 @@ export async function makeHand() {
   const inner = new Group()
   inner.add(bones[0], mesh)
   inner.updateMatrixWorld(true)
-  mesh.bind(new Skeleton(bones), new Matrix4())
+  mesh.bind(new TurnSkeleton(bones), new Matrix4())
   const l = rest.limb.L
   // straight wrist: the forearm continues the hand
   const foreTo = new Quaternion().setFromUnitVectors(l.fingers, l.f.clone().normalize())

@@ -7,12 +7,12 @@ import {
   MeshStandardMaterial,
   Quaternion,
   ShaderChunk,
-  Skeleton,
   SkinnedMesh,
   Vector2,
   Vector3,
 } from 'three'
-import { loadModel, loadTexture } from './load'
+import { addBreath, loadModel, loadTexture } from './load'
+import { TurnSkeleton } from './skin'
 import { makeRest, turnAround } from './solver'
 import { makeProbes } from './floor'
 import { knit, pores } from './surfaces'
@@ -47,7 +47,7 @@ function fabric(color) {
     color,
     roughness: 0.78,
     normalMap: knit(),
-    normalScale: new Vector2(0.22, 0.22),
+    normalScale: new Vector2(0.13, 0.13),
     side: DoubleSide,
   })
   m.normalMap.repeat.set(44, 44)
@@ -144,9 +144,13 @@ export async function makePerson(body) {
   const group = new Group()
   group.add(bones[0])
   group.updateMatrixWorld(true)
-  const skeleton = new Skeleton(bones)
+  const skeleton = new TurnSkeleton(bones)
   const lids = []
+  const ribs = []
+  const chest = rest.at.Spine2.clone().lerp(rest.at.Spine1, 0.35)
   const add = (geo, mat, name, shadow = true) => {
+    if (['skin', 'top', 'bare', 'suit'].includes(name) && geo.userData.breath === undefined)
+      addBreath(geo, chest, rest.leg / 0.7655)
     const mesh = new SkinnedMesh(geo, mat)
     mesh.name = name
     mesh.frustumCulled = false
@@ -154,7 +158,9 @@ export async function makePerson(body) {
     mesh.receiveShadow = true
     group.add(mesh)
     mesh.bind(skeleton, REST)
-    if (geo.morphAttributes.position) lids.push(mesh)
+    const breath = geo.userData.breath
+    if (breath !== undefined) ribs.push([mesh, breath])
+    if (geo.morphAttributes.position && breath !== 0) lids.push(mesh)
     return mesh
   }
   const skin = new MeshStandardMaterial({
@@ -256,9 +262,7 @@ export async function makePerson(body) {
             .multiply(q.copy(turnAround(t.like.quaternion, t.axis)).invert())
         else t.b.quaternion.copy(IDENTITY).slerp(turnAround(t.end.quaternion, t.axis), 0.85)
       }
-      const s = 1 + breath * 0.045
-      by.Spine1.scale.set(1 + breath * 0.022, 1, s)
-      by.Spine2.scale.set(1, 1, 1 / s + breath * 0.02)
+      for (const [m, i] of ribs) m.morphTargetInfluences[i] = breath
     },
   }
   return person

@@ -7,6 +7,7 @@ import {
   Uint8BufferAttribute,
 } from 'three'
 import { humanUrl } from './files'
+import { finer } from './finer'
 
 async function unzip(res) {
   const buf = await res.arrayBuffer()
@@ -58,6 +59,15 @@ function geometry(bytes, p) {
   )
   g.setAttribute('skinIndex', new Uint8BufferAttribute(column(bytes, p.si, Uint8Array), 4))
   g.setAttribute('skinWeight', new BufferAttribute(column(bytes, p.sw, Uint8Array), 4, true))
+  g.setAttribute(
+    'pivot',
+    new Float32BufferAttribute(
+      p.cor
+        ? column(bytes, p.cor.at, Float32Array, (v, c) => p.cor.lo[c] + v * p.cor.sc)
+        : new Float32Array(p.pos[1] * 3),
+      3,
+    ),
+  )
   if (p.hem) g.setAttribute('hem', new BufferAttribute(column(bytes, p.hem, Uint8Array), 1, true))
   if (p.lid) {
     // closed eyes, as the way every point of the lids has to go
@@ -71,6 +81,32 @@ function geometry(bytes, p) {
   g.setIndex(new BufferAttribute(column(bytes, p.idx, Uint16Array), 1))
   return g
 }
+
+/** The way every point of the chest goes with a full breath, kept as a second shape of the mesh. */
+export function addBreath(g, chest, k) {
+  const pos = g.attributes.position
+  const way = new Float32Array(pos.count * 3)
+  let any = false
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i)
+    const y = pos.getY(i) - chest.y
+    const z = pos.getZ(i) - chest.z
+    // from the belly to the collarbones, fading towards the arms
+    const up = Math.exp(-((y / (0.13 * k)) ** 2)) * Math.exp(-((x / (0.17 * k)) ** 4))
+    if (up < 0.02) continue
+    any = true
+    way[i * 3] = x * 0.03 * up
+    way[i * 3 + 1] = 0.004 * k * up * (z > 0 ? 1 : 0.3)
+    way[i * 3 + 2] = z * (z > 0 ? 0.075 : 0.02) * up
+  }
+  if (!any) return
+  ;(g.morphAttributes.position ??= []).push(new Float32BufferAttribute(way, 3))
+  g.morphTargetsRelative = true
+  g.userData.breath = g.morphAttributes.position.length - 1
+}
+
+/** The longest edge that stays as it is, in metres. */
+const FINE = { skin: 0.0085, bare: 0.0085, top: 0.0095, bottom: 0.0095, suit: 0.0085, sash: 0.0085 }
 
 const files = new Map()
 /** `{ bones, twist, parts: { name: BufferGeometry } }`, downloaded once. */
@@ -86,7 +122,10 @@ export function loadModel(name) {
         const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size)))
         const bytes = new Uint8Array(buf, 4 + size)
         const parts = {}
-        for (const k in meta.parts) parts[k] = geometry(bytes, meta.parts[k])
+        for (const k in meta.parts) {
+          const g = geometry(bytes, meta.parts[k])
+          parts[k] = FINE[k] ? finer(g, FINE[k]) : g
+        }
         return { ...meta, parts }
       })
     job.catch(() => files.delete(name))

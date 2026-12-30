@@ -10,13 +10,14 @@ who = 'her'
 P = shape(**LOOKS[who]); b = body(P); b['weld'] = b['mh']; b['nor'] = normals(b['pos'], b['idx'], b['mh'])
 W = np.zeros((len(b['pos']), len(M['bones']))); np.add.at(W, (np.arange(len(W))[:, None], b['j']), b['w']); W /= W.sum(1, keepdims=True)
 W = weld_mean(W, b['mh']); W, twist = twist_split(P, b, W); b['W'] = W
+bb = bones(P); b['cor'] = centres(b, W, np.array([x['head'] for x in bb] + [next(y['head'] for y in bb if y['name'][10:] == t['like']) for t in twist]))
 B = {x['name'][10:]: x for x in bones(P)}; H = {k: v['head'] for k, v in B.items()}
 ids = [i for n, i in BI.items() if n.startswith('LeftHand')]
 f = H['LeftHand'] - H['LeftForeArm']; t = ((b['pos'] - H['LeftForeArm']) @ f) / (f @ f)
 fore = W[:, BI['LeftForeArm']] + W[:, len(M['bones']) + [x['name'] for x in twist].index('LeftForeArmT')]
 keep = (W[:, ids].sum(1) > .3) | ((fore > .5) & (t > .38) & (b['pos'][:, 0] > 0))
 idx = b['idx'][keep[b['idx']].all(1)]; use, inv = np.unique(idx, return_inverse=True)
-h = {k: b[k][use] for k in ('pos', 'uv', 'W', 'nor', 'weld')}; h['idx'] = inv.reshape(-1, 3)
+h = {k: b[k][use] for k in ('pos', 'uv', 'W', 'nor', 'weld', 'cor')}; h['idx'] = inv.reshape(-1, 3)
 def phong(h, a=.72):
     n0 = len(h['pos']); idx = h['idx']; e = np.sort(np.concatenate([idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [2, 0]]]), 1); u = np.unique(e, axis=0)
     p, n = h['pos'][u], h['nor'][u]; m = p.mean(1); q = m[:, None] - ((m[:, None] - p) * n).sum(2, keepdims=True) * n
@@ -95,4 +96,4 @@ c *= 1 + (noise(7) * .012 + noise(30) * .02)[..., None] * np.array([.4, 1, 1])
 Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/hand-skin.webp', quality=84, method=6)
 fade = ss(.60, .86, ((h['pos'] - H['LeftForeArm']) @ f) / (f @ f))
 nb = [dict(name=x['name'][10:], parent=x['parent'], head=[round(float(v), 5) for v in x['head']], tail=[round(float(v), 5) for v in x['tail']]) for x in bones(P)]
-write('hand', {'hand': dict(pos=h['pos'], nor=h['nor'], uv=uv, W=h['W'], idx=h['idx'], d=fade * .06)}, dict(bones=nb, twist=twist))
+write('hand', {'hand': dict(pos=h['pos'], nor=h['nor'], uv=uv, W=h['W'], cor=h['cor'], idx=h['idx'], d=fade * .06)}, dict(bones=nb, twist=twist))

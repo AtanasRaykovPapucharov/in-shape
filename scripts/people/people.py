@@ -1,7 +1,9 @@
 """Builds the two people of the app from CC0 MakeHuman data: skin, sportswear cut from the body itself, eyes, brows, lashes, hair."""
 import json, numpy as np, scipy.sparse as sp
 from human import *
+from smooth import soft_joints, centres, rounder, even
 A = lambda *x: np.array(x, float)
+def smin(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 def names(P): return {b['name'][10:]: i for i, b in enumerate(M['bones'])}
@@ -26,7 +28,7 @@ def boneweight(b, ids):
 
 def cut(mesh, d):
     """keeps the part of the mesh where d > 0, cutting triangles exactly along the border"""
-    idx = mesh['idx']; pos = [mesh['pos'], mesh['uv'], mesh['W'], d[:, None], mesh['nor']]
+    idx = mesh['idx']; pos = [mesh['pos'], mesh['uv'], mesh['W'], d[:, None], mesh['nor'], mesh['cor']]
     s = d[idx] > 0; n = s.sum(1)
     out = [idx[n == 3]]; new = {}; extra = []; base = len(d)
     def edge(i, j):
@@ -44,7 +46,7 @@ def cut(mesh, d):
     pos = [np.concatenate([p, p[i] * (1 - t) + p[j] * t]) for p in pos]
     use, inv = np.unique(idx, return_inverse=True)
     pos = [p[use] for p in pos]
-    return dict(pos=pos[0], uv=pos[1], W=pos[2], d=np.maximum(pos[3][:, 0], 0), nor=pos[4], idx=inv.reshape(-1, 3))
+    return dict(pos=pos[0], uv=pos[1], W=pos[2], d=np.maximum(pos[3][:, 0], 0), nor=pos[4], cor=pos[5], idx=inv.reshape(-1, 3))
 
 def drape(b, d, off, loose, it, reach=.03, soft=26):
     """a cloth layer: the skin moved outwards and pulled tight over hollows"""
@@ -89,7 +91,7 @@ def finer(b):
     """every triangle in four, so that borders and folds are smooth"""
     idx = b['idx']; e = np.sort(np.concatenate([idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [2, 0]]]), 1)
     u, inv = np.unique(e, axis=0, return_inverse=True); inv = inv.ravel(); n = len(b['pos']); m = len(idx)
-    r = {k: np.concatenate([b[k], b[k][u].mean(1)]) for k in ('pos', 'uv', 'W', 'nor')}
+    r = {k: np.concatenate([b[k], b[k][u].mean(1)]) for k in ('pos', 'uv', 'W', 'nor', 'cor') if k in b}
     ab, bc, ca = (n + inv[:m], n + inv[m:2 * m], n + inv[2 * m:]); a, c, d = idx.T
     r['idx'] = np.concatenate([np.stack(t, 1) for t in ((a, ab, ca), (ab, c, bc), (ca, bc, d), (ab, bc, ca))])
     w = np.sort(b['weld'][u], 1); k = w[:, 0] * 100000 + w[:, 1]; _, kk = np.unique(k, return_inverse=True)
@@ -107,6 +109,8 @@ def twist_split(P, b, W):
             W[:, i] -= part; cols.append(part[:, None]); out.append(dict(name=side + bone + ('S' if kind == 's' else 'T'), like=side + bone))
     return np.concatenate(cols, 1), out
 
+KEYS = ('pos', 'uv', 'W', 'nor', 'cor')
+JOINTS = (('UpLeg', .17, 22, (0, -.02, 0)), ('Leg', .11, 12, (0, 0, 0)), ('Arm', .11, 14, (0, 0, 0)), ('ForeArm', .075, 10, (0, 0, 0)), ('Foot', .06, 6, (0, 0, 0)))
 SMILE = {'mouth-corner-puller': .62, 'mouth-elevation': .12, 'mouth-retraction': .1, 'eyebrows-left-up': .45, 'eyebrows-right-up': .45, 'eyebrows-left-inner-up': .3, 'eyebrows-right-inner-up': .3, 'eye-left-opened-up': .12, 'eye-right-opened-up': .12}
 def build(who):
     P = shape(**LOOKS[who])
@@ -117,8 +121,15 @@ def build(who):
     b = body(P); b['lid'] = body(P_)['pos'] - b['pos']; b['weld'] = b['mh']; b['nor'] = normals(b['pos'], b['idx'], b['mh'])
     W = np.zeros((len(b['pos']), len(M['bones']))); np.add.at(W, (np.arange(len(W))[:, None], b['j']), b['w']); W /= W.sum(1, keepdims=True); W = weld_mean(W, b['mh'])
     arm = W[:, ARM].sum(1)
+    J = {x['name'][10:]: x['head'] for x in bones(P)}; T = b['pos'][:, 1].max() / 1.6
+    # the middle of the seat belongs to the pelvis, not half to each leg
+    q_ = b['pos']; cr = J['LeftUpLeg'][1] - .075 * T; mid = .9 * np.exp(-(q_[:, 0] / (.026 * T)) ** 2) * ss(cr - .06 * T, cr - .02 * T, q_[:, 1])
+    for n_ in ('LeftUpLeg', 'RightUpLeg'): m_ = W[:, BI[n_]] * mid; W[:, BI[n_]] -= m_; W[:, BI['Hips']] += m_
+    W = soft_joints(b, W, T, [(J[s_ + n] + A(*off) * T, r_ * T, it) for s_ in ('Left', 'Right') for n, r_, it, off in JOINTS])
     W, twist = twist_split(P, b, W); b['W'] = W
-    skinb = b; b = finer(b); b['who'] = who; arm = b['W'][:, [i for i in ARM if i < len(M['bones'])]].sum(1) + b['W'][:, [len(M['bones']) + i for i, t in enumerate(twist) if 'Arm' in t['name']]].sum(1)
+    heads = np.array([x['head'] for x in bones(P)] + [J[t['like']] for t in twist]); b['cor'] = centres(b, W, heads)
+    skinb = b; b0 = b; b = rounder(b0, .0, KEYS); flat_ = rounder(b0, .0, KEYS, 0)['pos']; q_ = b['pos']; H = q_[:, 1].max(); k_ = (ss(.62, .67, q_[:, 1] / H) * ss(.82, .78, q_[:, 1] / H) * ss(.0, .03, q_[:, 2]))[:, None]; b['pos'] = q_ * (1 - k_) + flat_ * k_
+    b['nor'] = normals(b['pos'], b['idx'], b['weld']); print(who, 'fine', len(b['pos']), len(b['idx'])); b['who'] = who; arm = b['W'][:, [i for i in ARM if i < len(M['bones'])]].sum(1) + b['W'][:, [len(M['bones']) + i for i, t in enumerate(twist) if 'Arm' in t['name']]].sum(1)
     B = {x['name'][10:]: x['head'] for x in bones(P)}; x, y, z = b['pos'].T; ax = abs(x); H = y.max()
     hipY, kneeY, ankY = B['LeftUpLeg'][1], B['LeftLeg'][1], B['LeftFoot'][1]; shY = B['LeftArm'][1]; shX = B['LeftArm'][0]
     waist = hipY + .1 * H
@@ -130,19 +141,22 @@ def build(who):
     torso = (.42 - arm) * .3
     hem = hipY + .05 * u
     if who == 'her':
-        scoop = shY + np.where(back < .5, -.03, .01) * u
-        neck = np.maximum(scoop - y - .9 * np.maximum(.045 * u - ax, -.02) ** 2 * 6, ax - .066 * u)
-        neck = np.minimum(neck, B['Neck'][1] + .0 * u - y + np.maximum(ax - .06 * u, 0))
-        hole = shX - .034 * u - ax + .9 * np.maximum(shY - .06 * u - y, 0)
-        top = np.minimum.reduce([y - hem, neck, hole])
+        plus = lambda t, k: k * np.logaddexp(0, t / k)   # a bend instead of a corner
+        yc = B['Neck'][1] + .02 * u; deep = yc - (shY + (-.04 + .055 * ss(.25, .75, back)) * u); rx = .07 * u
+        neck = (((ax / rx) ** 2.4 + (np.maximum(yc - y, 0) / deep) ** 2.4) ** (1 / 2.4) - 1) * rx
+        neck = np.minimum(neck, B['Neck'][1] - y + np.maximum(ax - .06 * u, 0))
+        hole = shX - .034 * u - ax + .9 * plus(shY - .065 * u - y, .014 * u)
+        top = np.minimum(y - hem, smin(neck, hole, .012 * u))
+        
         T = drape(b, top, .0045, (.007 * ss(shY - .1, hipY, y)), 90, .1, 200)
-        bottom = np.minimum.reduce([waist - y, y - ankY - .05 * H, legs * .2, .024 - top]); keep_ = None; L = drape(b, bottom, .0036, 0 * y, 30, .1)
+        bottom = np.minimum.reduce([waist - y, y - ankY - .05 * H, legs * .2, .024 - top]); L = drape(b, bottom, .0036, 0 * y, 30, .1)
     else:
         neck = B['Neck'][1] + (-.045 + .055 * back) * u - y
         top = np.minimum.reduce([y - hipY - .078 * u, neck, np.where(arm > .02, .125 * H - along, .3)])
         top = np.where((arm > .5) & (along > .2 * H), -.1, top)
+        
         T = drape(b, top, .006, (.012 * ss(shY - .12, hipY, y)) * (arm < .3) + .010 * ss(0, .1 * H, along) * (arm > .3), 110, .1)
-        bottom = np.minimum.reduce([waist - y, y - kneeY - .045 * H, legs * .2, .024 - top]); keep_ = None; L = drape(b, bottom, .0045, .014 * ss(hipY, kneeY, y), 80, .1)
+        bottom = np.minimum.reduce([waist - y, y - kneeY - .045 * H, legs * .2, .024 - top]); L = drape(b, bottom, .0045, .014 * ss(hipY, kneeY, y), 80, .1)
     parts = {}
     for n, q, d in (('top', T, top), ('bottom', L, bottom)):
         m = dict(b, pos=q); m['nor'] = soften(normals(q, b['idx'], b['weld']), b['weld'], b['idx'], 8); parts[n] = cut(m, d)
@@ -153,7 +167,7 @@ def build(who):
     for n_, q_, d_ in (('top', T, top), ('bottom', L, bottom)):
         i_ = seen_[d_[:nb][seen_] > .008]; gap = ((q_[:nb][i_] - b['pos'][i_]) * b['nor'][i_]).sum(1); print(who, n_, 'cloth above skin, mm:', (gap.min() * 1000).round(1), 'points under 1 mm:', int((gap < .001).sum()), 'of', len(i_))
     # nothing of the mouth cavity is ever seen
-    skin = dict(pos=b['pos'], uv=b['uv'], W=b['W'], nor=b['nor'], lid=b['lid'], idx=b['idx'][keep])
+    skin = {k: b[k] for k in KEYS + ('lid',)} | dict(idx=b['idx'][keep])
     use, inv = np.unique(skin['idx'], return_inverse=True); skin = {k: v[use] for k, v in skin.items() if k != 'idx'} | {'idx': inv.reshape(-1, 3)}
     parts['skin'] = skin
     # the optional ninja: one suit from wrist to ankle, a hood with a slit for the eyes, a sash
@@ -165,11 +179,11 @@ def build(who):
     m = dict(b, pos=Q); m['nor'] = soften(normals(Q, b['idx'], b['weld']), b['weld'], b['idx'], 3); parts['suit'] = cut(m, suit)
     band = np.minimum.reduce([.028 * u - np.abs(y - waist + .02 * u), .3 - ax]); Q = drape(b, band, .0125, 0 * y, 30, .1, 20)
     m = dict(b, pos=Q); m['nor'] = soften(normals(Q, b['idx'], b['weld']), b['weld'], b['idx'], 2); parts['sash'] = cut(m, band)
-    k = ~(suit > .012)[b['idx']].all(1); s = dict(pos=b['pos'], uv=b['uv'], W=b['W'], nor=b['nor'], lid=b['lid'], idx=b['idx'][k]); use, inv = np.unique(s['idx'], return_inverse=True)
+    k = ~(suit > .012)[b['idx']].all(1); s = {k_: b[k_] for k_ in KEYS + ('lid',)} | dict(idx=b['idx'][k]); use, inv = np.unique(s['idx'], return_inverse=True)
     parts['bare'] = {k_: v[use] for k_, v in s.items() if k_ != 'idx'} | {'idx': inv.reshape(-1, 3)}
     def prox(name, key):
         p = fit(P, name); w = np.zeros((len(p['pos']), W.shape[1])); np.add.at(w, (np.arange(len(w))[:, None], p['j']), p['w']); w /= w.sum(1, keepdims=True)
-        parts[key] = dict(pos=p['pos'], uv=p['uv'], W=w, nor=normals(p['pos'], p['idx'], weld_of(p['pos'])), idx=p['idx']); return p['meta']
+        parts[key] = dict(pos=p['pos'], uv=p['uv'], W=w, cor=w @ heads, nor=normals(p['pos'], p['idx'], weld_of(p['pos'])), idx=p['idx']); return p['meta']
     prox('eyes-high-poly', 'eyes'); E = parts['eyes']; c = E['uv'][E['idx']].mean(1); E['idx'] = E['idx'][~((c[:, 0] > .86) & (c[:, 1] > .86))]; use, inv = np.unique(E['idx'], return_inverse=True); parts['eyes'] = {k: v[use] for k, v in E.items() if k != 'idx'} | {'idx': inv.reshape(-1, 3)}; prox('eyebrows-eyebrow001' if who == 'her' else 'eyebrows-eyebrow007', 'brows'); prox('eyelashes-eyelashes01', 'lashes'); parts['lashes']['lid'] = fit(P_, 'eyelashes-eyelashes01')['pos'] - parts['lashes']['pos']
     hair = {'short': 'hair-short02', 'bun': 'hair-rehmanpolanski_hair_bun_brown', 'long': 'hair-ponytail01'}
     for k, n in hair.items(): prox(n, 'hair-' + k)

@@ -30,6 +30,7 @@ def write(name, parts, extra):
         p = dict(lo=[float(v) for v in lo.round(6)], sc=float(sc), ulo=[round(float(v), 6) for v in ulo], us=float(us),
                  pos=B.put(np.round((m['pos'] - lo) / sc), 16), nor=B.put(np.round(m['nor'] * 127), 8), uv=B.put(np.round((uv - ulo) / us), 16),
                  si=B.put(top, 8), sw=B.put(q, 8), idx=B.put(m['idx'].reshape(-1, 1), 16))
+        if 'cor' in m: cl = m['cor'].min(0); cs = max((m['cor'].max(0) - cl).max(), 1e-6) / 4095; p['cor'] = dict(lo=[float(v) for v in cl.round(6)], sc=float(cs), at=B.put(np.round((m['cor'] - cl) / cs), 16))
         if 'd' in m: p['hem'] = B.put(np.round(np.clip(m['d'] / .06, 0, 1) * 255).reshape(-1, 1), 8)
         if 'lid' in m:  # closed eyes: only the points that move
             on = np.where(np.abs(m['lid']).max(1) > 2e-5)[0]

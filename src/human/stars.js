@@ -12,6 +12,7 @@ import {
   Vector3,
   WireframeGeometry,
 } from 'three'
+import { SKIN_GLSL } from './skin'
 
 /** Blue with a few warm stars: the light of „Mind“. The other worlds bring their own. */
 const MIND = [
@@ -44,10 +45,11 @@ export function starsFrom(person, count = 15000) {
   const seed = []
   const bone = []
   const pull = []
+  const pivot = []
   const p = [new Vector3(), new Vector3(), new Vector3()]
   const all = parts.reduce((s, g) => s + g.index.count / 3, 0)
   for (const g of parts) {
-    const { position, skinIndex, skinWeight } = g.attributes
+    const { position, skinIndex, skinWeight, pivot: centre } = g.attributes
     const tri = g.index.count / 3
     const areas = new Float32Array(tri)
     const load = (i) =>
@@ -78,6 +80,7 @@ export function starsFrom(person, count = 15000) {
         seed.push(Math.random(), Math.random())
         // it follows the bones of the nearest corner
         const at = g.index.getX(i * 3 + (w >= u && w >= v ? 0 : u >= v ? 1 : 2))
+        pivot.push(centre.getX(at), centre.getY(at), centre.getZ(at))
         for (let k = 0; k < 4; k++) {
           bone.push(skinIndex.getComponent(at, k))
           pull.push(skinWeight.getComponent(at, k))
@@ -92,6 +95,7 @@ export function starsFrom(person, count = 15000) {
       ['seed', new Float32Array(seed), 2],
       ['bone', new Float32Array(bone), 4],
       ['pull', new Float32Array(pull), 4],
+      ['pivot', new Float32Array(pivot), 3],
     ]),
     glowing(
       {
@@ -102,15 +106,11 @@ export function starsFrom(person, count = 15000) {
         tint: { value: new Color(...MIND[0]) },
         warmth: { value: new Color(...MIND[1]) },
       },
-      `attribute vec2 seed; attribute vec4 bone, pull; uniform float time, scale, breath; uniform highp sampler2D bones;
+      `attribute vec2 seed; attribute vec4 bone, pull; attribute vec3 pivot; uniform float time, scale, breath; uniform highp sampler2D bones;
       varying float glow; varying float warm;
-      mat4 turn(float i) {
-        int w = textureSize(bones, 0).x, j = int(i + .5) * 4; ivec2 at = ivec2(j % w, j / w);
-        return mat4(texelFetch(bones, at, 0), texelFetch(bones, at + ivec2(1, 0), 0), texelFetch(bones, at + ivec2(2, 0), 0), texelFetch(bones, at + ivec2(3, 0), 0));
-      }
+      ${SKIN_GLSL}
       void main() {
-        mat4 m = turn(bone.x) * pull.x + turn(bone.y) * pull.y + turn(bone.z) * pull.z + turn(bone.w) * pull.w;
-        vec3 p = (m * vec4(position, 1.)).xyz; vec3 n = mat3(m) * normal;
+        vec3 p = position, n = normal; follow(bone, pull, pivot, p, n);
         float chest = smoothstep(.28, .1, distance(p, vec3(0., .42, .02)));
         p += normalize(p - vec3(0., .4, -.02)) * chest * breath * .02;
         vec4 e = modelViewMatrix * vec4(p, 1.);
