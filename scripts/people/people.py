@@ -166,14 +166,15 @@ def build(who):
     b['nor'] = normals(b['pos'], b['idx'], b['weld']); print(who, 'fine', len(b['pos']), len(b['idx'])); b['who'] = who; arm = b['W'][:, [i for i in ARM if i < len(M['bones'])]].sum(1) + b['W'][:, [len(M['bones']) + i for i, t in enumerate(twist) if 'Arm' in t['name']]].sum(1)
     B = {x['name'][10:]: x['head'] for x in bones(P)}; x, y, z = b['pos'].T; ax = abs(x); H = y.max()
     hipY, kneeY, ankY = B['LeftUpLeg'][1], B['LeftLeg'][1], B['LeftFoot'][1]; shY = B['LeftArm'][1]; shX = B['LeftArm'][0]
-    waist = hipY + .1 * H
+    waist = hipY + .125 * H
     legs = np.where(arm > .3, -.2, 1)
     u = H / 1.6
     # distance along the upper arm, for sleeves
     a = B['LeftArm']; f = B['LeftForeArm'] - a; f /= np.linalg.norm(f); along = (np.stack([ax, y, z], 1) - a) @ f
     zf, zb = B['Neck'][2] + .07 * u, B['Neck'][2] - .06 * u; back = np.clip((zf - z) / (zf - zb), 0, 1)
     torso = (.42 - arm) * .3
-    hem = hipY + .05 * u
+    # tops end above the fold of the hip, trousers have a high waist: nothing is pinched when a leg is lifted
+    hem = hipY + (.112 if who == 'her' else .1) * u
     if who == 'her':
         plus = lambda t, k: k * np.logaddexp(0, t / k)   # a bend instead of a corner
         yc = B['Neck'][1] + .02 * u; deep = yc - (shY + (-.04 + .055 * ss(.25, .75, back)) * u); rx = .07 * u
@@ -183,20 +184,24 @@ def build(who):
         top = np.minimum(y - hem, smin(neck, hole, .012 * u))
         
         T = drape(b, top, .0045, (.007 * ss(shY - .1, hipY, y)), 90, .1, 200)
-        bottom = np.minimum.reduce([waist - y, y - ankY - .05 * H, legs * .2, .024 - top]); L = drape(b, bottom, .0036, 0 * y, 30, .1)
+        bottom = np.minimum.reduce([waist - y, y - ankY - .05 * H, legs * .2, .045 - top]); L = drape(b, bottom, .0036, 0 * y, 30, .1)
     else:
         neck = B['Neck'][1] + (-.045 + .055 * back) * u - y
-        top = np.minimum.reduce([y - hipY - .078 * u, neck, np.where(arm > .02, .125 * H - along, .3)])
+        top = np.minimum.reduce([y - hem, neck, np.where(arm > .02, .125 * H - along, .3)])
         top = np.where((arm > .5) & (along > .2 * H), -.1, top)
         
         T = drape(b, top, .006, (.012 * ss(shY - .12, hipY, y)) * (arm < .3) + .010 * ss(0, .1 * H, along) * (arm > .3), 110, .1)
-        bottom = np.minimum.reduce([waist - y, y - kneeY - .045 * H, legs * .2, .024 - top]); L = drape(b, bottom, .0045, .014 * ss(hipY, kneeY, y), 80, .1)
+        bottom = np.minimum.reduce([waist - y, y - kneeY - .045 * H, legs * .2, .045 - top]); L = drape(b, bottom, .0045, .014 * ss(hipY, kneeY, y), 80, .1)
     parts = {}
     # cloth lies over the grooves between the muscles
     tone_ = blur(b['tone'], b['weld'], b['idx'], 14); harden = lambda q, it: soften(normals(q + tone_ * .8, b['idx'], b['weld']), b['weld'], b['idx'], it)
     for n, q, d in (('top', T, top), ('bottom', L, bottom)):
-        m = dict(b, pos=q); m['nor'] = soften(normals(q, b['idx'], b['weld']), b['weld'], b['idx'], 8); m['tone'] = tone_ * .8; m['toneN'] = harden(q, 8) - m['nor']; parts[n] = cut(m, d)
-    chest = b['bust']; b = skinb; b['who'] = who; W = b['W']; arm = W[:, ARM].sum(1); nb = len(b['pos']); hid = ((top > (.03 if who == 'her' else .06)) | (chest > .02) & (top > .012) | (bottom > (.05 if who == 'her' else .13)) | ((top > 0) & (bottom > -.04) & (y < waist)))[:nb]
+        m = dict(b, pos=q); m['nor'] = soften(normals(q, b['idx'], b['weld']), b['weld'], b['idx'], 8); m['tone'] = tone_ * .8; m['toneN'] = harden(q, 8) - m['nor']
+        if n == 'top':  # it stays with the trunk when a leg is lifted
+            m['W'] = m['W'].copy()
+            for c in [BI[s_ + 'UpLeg'] for s_ in ('Left', 'Right')] + [len(M['bones']) + i for i, t in enumerate(twist) if 'UpLeg' in t['name']]: m['W'][:, BI['Hips']] += m['W'][:, c]; m['W'][:, c] = 0
+        parts[n] = cut(m, d)
+    chest = b['bust']; b = skinb; b['who'] = who; W = b['W']; arm = W[:, ARM].sum(1); nb = len(b['pos']); hid = ((top > (.03 if who == 'her' else .06)) | (chest > .02) & (top > .012) | (bottom > (.05 if who == 'her' else .13)) | (bottom > -.005) & (y > hipY - .1 * u) | ((top > 0) & (bottom > -.04) & (y < waist)))[:nb]
     keep = ~hid[b['idx']].all(1)
     # no skin may come through the cloth: how far each kept point lies below it
     seen_ = np.unique(b['idx'][keep])
@@ -238,11 +243,27 @@ def build(who):
     from scipy.sparse.csgraph import connected_components
     lab = connected_components(sp.coo_matrix((np.ones(len(e_)), (e_[:, 0], e_[:, 1])), (w_.max() + 1,) * 2), False)[1][w_]
     hd = B['Head'] + np.array([0, .112, -.002]) * u
+    bun_ = np.zeros(len(lab), bool)
     for i in range(lab.max() + 1):
         q = lab == i
-        if m['pos'][q, 2].mean() > B['Head'][2] - .065 * u: continue
+        mid = m['pos'][q].mean(0) - B['Head']
+        if mid[2] > -.055 * u or abs(mid[0]) > .012 * u: continue
+        bun_[q] = True
         v = m['pos'][q] - hd; c_, s_ = np.cos(np.radians(56)), np.sin(np.radians(56))
         m['pos'][q] = hd + np.stack([v[:, 0], v[:, 1] * c_ - v[:, 2] * s_, v[:, 1] * s_ + v[:, 2] * c_], 1)
+    # where the bun was the hair has a hole with a lip: draw the strands together to a point
+    ed = np.sort(e_, 1); ed = np.concatenate([ed, np.sort(w_[m['idx'][:, [2, 0]]], 1)]); ue, ce = np.unique(ed, axis=0, return_counts=True)
+    open_ = np.isin(w_, ue[ce == 1]) & ~bun_ & (abs(m['pos'][:, 0] - B['Head'][0]) < .035 * u) & (m['pos'][:, 2] < B['Head'][2] - .055 * u) & (m['pos'][:, 1] > B['Head'][1] + .07 * u)
+    far_ = m['pos'][open_]; c0 = far_[far_[:, 2] < far_[:, 2].min() + .008 * u].mean(0)
+    for _ in range(20): c0 = c0 * .5 + .5 * far_[np.linalg.norm(far_ - c0, axis=1) < .028 * u].mean(0)
+    d0 = (c0 - hd) / np.linalg.norm(c0 - hd)
+    def polar(p): v = p - c0; h = v @ d0; r_ = v - h[:, None] * d0; return h, r_, np.linalg.norm(r_, axis=1)
+    _, ro, no = polar(far_); side_ = np.cross(d0, [0, 1, 0]); turn = np.floor(np.arctan2(ro @ side_, ro @ np.cross(side_, d0)) / (np.pi / 5)).astype(int)
+    rh = max(no[turn == t].min() for t in np.unique(turn)) + .001 * u; R_ = rh + .042 * u; h_, rv, rr = polar(m['pos']); near = (rr < R_) & (h_ > -.05 * u) & ~bun_
+    print(who, 'hole', open_.sum(), c0 - B['Head'], rh, near.sum())
+    level = np.median(h_[(rr > R_ - .008 * u) & (rr < R_ + .008 * u) & (h_ > -.05 * u) & ~bun_])
+    to = R_ * np.clip((rr - rh) / (R_ - rh), 0, 1); dome = level + (.007 if who == 'her' else .011) * u + (R_ ** 2 - to ** 2) / (2 * .1 * u); keep_ = ss(rh + .008 * u, R_, rr)
+    m['pos'][near] = (c0 + (rv * (to / np.maximum(rr, 1e-6))[:, None]) + (h_ * keep_ + dome * (1 - keep_))[:, None] * d0)[near]
     m['nor'] = normals(m['pos'], m['idx'], weld_of(m['pos']))
     bn = [dict(name=x['name'][10:], parent=x['parent'], head=x['head'].tolist(), tail=x['tail'].tolist()) for x in bones(P)]
     return P, b, parts, bn, twist

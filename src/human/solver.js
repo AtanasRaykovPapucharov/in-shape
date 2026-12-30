@@ -213,12 +213,14 @@ export function solve(spec, rest) {
     const dirOf = (v) => (frame ? vec(v).applyQuaternion(frame) : vec(v)).normalize()
     chain(`${side}Shoulder`, 'Spine2', W.Spine2.clone())
     const pole = a.el ? dirOf(a.el) : new Vector3(0.3 * mirror, -0.4, -1).applyQuaternion(W.Spine2)
+    // where the wrist is: from the middle of the hips on the floor or, `by: 'head'`, from the head
+    const goal = a.h && P([a.h[0] * m, a.h[1], a.h[2]])
+    if (a.by === 'head') goal.add(at.Head)
     let up
     let low
     for (let i = 0; i < 3; i++) {
       chain(`${side}Arm`, `${side}Shoulder`, W[`${side}Shoulder`])
-      if (a.h)
-        [up, low] = twoBone(at[`${side}Arm`], P([a.h[0] * m, a.h[1], a.h[2]]), l.lu, l.lf, pole)
+      if (a.h) [up, low] = twoBone(at[`${side}Arm`], goal, l.lu, l.lf, pole)
       else {
         up = dirOf(a.u)
         low = dirOf(a.f ?? a.u)

@@ -68,8 +68,8 @@ export function gathers(shader, uniform, rest, { where, amount = 1, hang = 0, he
   }
   const waist = rest.at.Spine.y + 0.03 * k
   /** Adds folds with the strength `a`, only where something of them can be seen. */
-  const fold = (a, env, along) => `
-        a = ${a};
+  const fold = (a, env, along, [x, y, z]) => `
+        a = ( ${a} ) * ( 1. - smoothstep( .3, .95, dot( pixel, ${vec(Math.abs(x), Math.abs(y), Math.abs(z))} ) ) );
         if ( a > .02 ) { a *= ${env}; if ( a > .02 ) h += a * ridge( ${along}, p ); }`
   const both = (f) => ['Left', 'Right'].map((side, i) => f(side, side[0], i ? -1 : 1)).join('')
   const terms = [
@@ -79,6 +79,7 @@ export function gathers(shader, uniform, rest, { where, amount = 1, hang = 0, he
           `bends[ ${at[`hip${s}`]} ]`,
           near(`${side}UpLeg`, [0.01 * x, -0.015, 0.07], [0.1, 0.06, 0.09]),
           `dot( p, ${vec(-0.42 * x, 0.9, 0.1)} ) * 118.`,
+          [50, 106, 12],
         ),
       ),
     has('knee') &&
@@ -87,33 +88,38 @@ export function gathers(shader, uniform, rest, { where, amount = 1, hang = 0, he
           `bends[ ${at[`knee${s}`]} ]`,
           near(`${side}Leg`, [0, 0.005, -0.05], [0.09, 0.055, 0.055]),
           'p.y * 150.',
+          [0, 150, 0],
         ),
       ),
     has('arm') &&
       both((side, s, x) =>
         fold(
           `.8 * bends[ ${at[`arm${s}`]} ]`,
-          near(`${side}Arm`, [-0.035 * x, -0.075, 0.02], [0.07, 0.085, 0.1]),
+          `( 1. - smoothstep( ${num(rest.at.LeftArm.x - 0.03 * k)}, ${num(rest.at.LeftArm.x + 0.01 * k)}, abs( p.x ) ) ) * ${near(`${side}Arm`, [-0.05 * x, -0.085, 0.02], [0.055, 0.085, 0.1])}`,
           `dot( p, ${vec(0.75 * x, 0.66, 0)} ) * 105.`,
+          [79, 69, 0],
         ),
       ),
     has('waist') &&
       `
         float up = p.y - ${num(waist)};
         float ahead = smoothstep( - .02, .05, p.z - ${num(rest.at.Spine.z)} );
-        float girdle = exp( - up * up / ${num((0.085 * k) ** 2)} );
-        ${fold(`bends[ ${at.front} ] * ahead + bends[ ${at.back} ] * ( 1. - ahead )`, 'girdle', 'p.y * 92. + abs( p.x ) * 9.')}
-        ${fold(`bends[ ${at.left} ] * smoothstep( .02, .1, p.x ) + bends[ ${at.right} ] * smoothstep( .02, .1, - p.x )`, 'girdle', 'p.y * 78. - abs( p.x ) * 14.')}
+        // not on the sleeves
+        float trunk = 1. - smoothstep( ${num(rest.at.LeftArm.x - 0.02 * k)}, ${num(rest.at.LeftArm.x + 0.015 * k)}, abs( p.x ) );
+        float girdle = trunk * exp( - up * up / ${num((0.085 * k) ** 2)} );
+        ${fold(`bends[ ${at.front} ] * ahead + bends[ ${at.back} ] * ( 1. - ahead )`, 'girdle', 'p.y * 92. + abs( p.x ) * 9.', [9, 92, 0])}
+        ${fold(`bends[ ${at.left} ] * smoothstep( .02, .1, p.x ) + bends[ ${at.right} ] * smoothstep( .02, .1, - p.x )`, 'girdle', 'p.y * 78. - abs( p.x ) * 14.', [14, 78, 0])}
         ${fold(
           `.8 * abs( bends[ ${at.turn} ] )`,
-          `exp( - ( up - .06 ) * ( up - .06 ) / ${num((0.15 * k) ** 2)} )`,
+          `trunk * exp( - ( up - .06 ) * ( up - .06 ) / ${num((0.15 * k) ** 2)} )`,
           `( p.y * .8 + sign( bends[ ${at.turn} ] ) * p.x * ( ahead * 2. - 1. ) * .62 ) * 74.`,
+          [46, 59, 170],
         )}`,
     hang &&
       `
         float around = atan( p.x, p.z - ${num(rest.at.Spine.z)} );
         h += ${num(hang)} * smoothstep( ${num(rest.at.Spine2.y + 0.02)}, ${num(rest.at.Spine.y - 0.04 * k)}, p.y )
-          * ( .5 + .5 * sin( around * 9. + 1.3 * sin( p.y * 14. ) + 2. * sin( around * 2.3 ) ) );`,
+          * ( .5 + .5 * sin( around * 9. + 1.3 * sin( p.y * 14. ) + 2. * sin( around * 2. ) ) );`,
     hem && `if ( vHem < .4 ) h += ${num(hem)} * exp( - vHem * 9. ) * ridge( p.y * 170., p );`,
   ]
   shader.uniforms.bends = uniform
@@ -137,7 +143,7 @@ export function gathers(shader, uniform, rest, { where, amount = 1, hang = 0, he
         float d = dot( p, p );
         return d > 4. ? 0. : exp( - d );
       }
-      float clothAt( vec3 p, float fine ) {
+      float clothAt( vec3 p, vec3 pixel, float fine ) {
         float h = 0., a;
         ${terms.filter(Boolean).join('')}
         return h * ${num(0.0032 * amount)} * fine;
@@ -148,8 +154,9 @@ export function gathers(shader, uniform, rest, { where, amount = 1, hang = 0, he
       `#include <normal_fragment_maps>
       {
         // folds finer than the picture would only flicker
-        float fine = 1. - smoothstep( .0028, .009, length( fwidth( vRest ) ) );
-        float lift = fine > 0. ? clothAt( vRest, fine ) : 0.;
+        vec3 pixel = fwidth( vRest );
+        float fine = 1. - smoothstep( .0028, .009, length( pixel ) );
+        float lift = fine > 0. ? clothAt( vRest, pixel, fine ) : 0.;
         vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition );
         vec3 r1 = cross( sy, normal ), r2 = cross( normal, sx );
         float det = dot( sx, r1 ) * faceDirection;

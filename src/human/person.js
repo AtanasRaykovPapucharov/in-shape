@@ -12,6 +12,7 @@ import {
   SkinnedMesh,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three'
 import { addBreath, loadModel, loadTexture } from './load'
 import { TurnSkeleton } from './skin'
@@ -24,7 +25,7 @@ import { spread } from './travel'
 import { knit, pores } from './surfaces'
 
 /** Light goes a little way into skin and comes out red: a cheap wrap around the shadow line. */
-export function fleshy(m, amount, more) {
+export function fleshy(m, amount, more, name = '') {
   m.onBeforeCompile = (s) => {
     more?.(s)
     s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', () =>
@@ -43,12 +44,12 @@ export function fleshy(m, amount, more) {
         ),
     )
   }
-  m.customProgramCacheKey = () => `flesh${amount}${more ? '+' : ''}`
+  m.customProgramCacheKey = () => `flesh${amount}${more ? '+' : ''}${name}`
 }
 const LIGHTS = ShaderChunk.lights_physical_pars_fragment
 
 /** Sport fabric: fine knit, a stitched hem, soft shine at grazing angles. */
-function fabric(color, { low, name, hard, bends, rest, cloth }) {
+function fabric(color, { under, tucked, name, hard, bends, rest, cloth }) {
   const m = new MeshStandardMaterial({
     color,
     roughness: 0.78,
@@ -62,16 +63,43 @@ function fabric(color, { low, name, hard, bends, rest, cloth }) {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float hem;\nvarying float vHem;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHem = hem;')
-    // the lower edge of a top lies over the trousers, also where a bent hip pushes them out
-    if (low !== undefined)
+    // a top hangs over the trousers. A bent hip pushes them out and through it, so for the eye their
+    // upper part lies a little deeper than it does: whatever is close to it is seen in front
+    if (under)
       s.vertexShader = s.vertexShader.replace(
         '#include <project_vertex>',
         `#include <project_vertex>
-        float over = .02 * (1. - smoothstep(${(low + 0.1).toFixed(3)}, ${(low + 0.24).toFixed(3)}, position.y));
-        vec4 nearer = projectionMatrix * vec4(mvPosition.xyz * (1. - over / length(mvPosition.xyz)), 1.);
-        gl_Position.z = nearer.z / nearer.w * gl_Position.w;`,
+        float deeper = .03 * smoothstep(${under.from.toFixed(3)}, ${under.hem.toFixed(3)}, position.y)
+          + .1 * smoothstep(${under.hem.toFixed(3)}, ${(under.hem + 0.02).toFixed(3)}, position.y);
+        vec4 behind = projectionMatrix * vec4(mvPosition.xyz * (1. + deeper / length(mvPosition.xyz)), 1.);
+        gl_Position.z = behind.z / behind.w * gl_Position.w;`,
       )
     if (cloth) gathers(s, bends, rest, cloth)
+    // tucked in: below the waistband there is nothing left to see of it
+    if (tucked) {
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vIn;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          transformed -= normal * .014 * smoothstep(${(tucked + 0.014).toFixed(3)}, ${(tucked - 0.004).toFixed(3)}, position.y);`,
+        )
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          vIn = position.y;
+          float deeper = .06 * smoothstep(${(tucked + 0.05).toFixed(3)}, ${tucked.toFixed(3)}, position.y);
+          vec4 behind = projectionMatrix * vec4(mvPosition.xyz * (1. + deeper / length(mvPosition.xyz)), 1.);
+          gl_Position.z = behind.z / behind.w * gl_Position.w;`,
+        )
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vIn;')
+        .replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
+          if (vIn < ${(tucked - 0.012).toFixed(3)}) discard;`,
+        )
+    }
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vHem;')
       .replace(
@@ -230,19 +258,37 @@ export async function makePerson(body) {
   const glsl = (v) => `vec3( ${v.toArray().map((x) => x.toFixed(4))} )`
   deep.z = inside.max.z - 0.03
   const mouthful = new Vector3(room.x * 0.5, room.y * 0.95, 0.0295)
-  fleshy(skin, '.34, .1, .05', (s) => {
-    hardens(s, hard)
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;')
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        diffuseColor.rgb *= mix( .1, 1., smoothstep( .75, 1.05, length( ( vRest - ${glsl(deep)} ) / ${glsl(mouthful)} ) ) );`,
-      )
-  })
+  const scale = rest.leg / 0.7655
+  const scalp = { value: new Vector4() }
+  fleshy(
+    skin,
+    '.34, .1, .05',
+    (s) => {
+      hardens(s, hard)
+      s.uniforms.scalp = scalp
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;')
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nuniform vec4 scalp;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+        diffuseColor.rgb *= mix( .1, 1., smoothstep( .75, 1.05, length( ( vRest - ${glsl(deep)} ) / ${glsl(mouthful)} ) ) );
+        // the scalp under the hair is as dark as the hair, no gap between two locks shines through
+        float covered = scalp.a
+          * smoothstep( ${(rest.at.Head.y + 0.045 * scale).toFixed(4)}, ${(rest.at.Head.y + 0.075 * scale).toFixed(4)}, vRest.y )
+          * smoothstep( ${(rest.at.Head.z + 0.0 * scale).toFixed(4)}, ${(rest.at.Head.z - 0.03 * scale).toFixed(4)}, vRest.z );`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `outgoingLight = mix( outgoingLight, scalp.rgb * .04, covered );
+        #include <opaque_fragment>`,
+        )
+    },
+    // the numbers above are of this body, the other one needs a shader of its own
+    body,
+  )
   const clothed = [add(model.parts.skin, skin, 'skin')]
   add(model.parts.eyes, new MeshStandardMaterial({ map: eyes, roughness: 0.12 }), 'eyes', false)
   const flat = (map, color) =>
@@ -250,19 +296,25 @@ export async function makePerson(body) {
   const browMat = flat(brows, HAIR)
   add(model.parts.brows, browMat, 'brows', false).renderOrder = 2
   add(model.parts.lashes, flat(lashes, '#241812'), 'lashes', false).renderOrder = 3
-  const cut = model.parts.top.attributes.position
-  let low = Infinity
-  for (let i = 0; i < cut.count; i++) low = Math.min(low, cut.getY(i))
   // his shirt hangs loose, hers lies close
   const own = { hard, bends, rest }
   const upper = ['arm', 'waist']
+  const hipY = rest.at.LeftUpLeg.y
+  const hem = new Box3().setFromBufferAttribute(model.parts.top.attributes.position).min.y
   const lower = ['hip', 'knee']
   const loose =
     body === 'him' ? { where: upper, amount: 1.6, hang: 0.55 } : { where: upper, amount: 0.8 }
-  const top = fabric('#ff6b5e', { ...own, name: `${body}-top`, low, cloth: loose })
+  const waist = hem + 0.045
+  const top = fabric('#ff6b5e', {
+    ...own,
+    name: `${body}-top`,
+    cloth: loose,
+    tucked: body === 'her' && waist,
+  })
   const bottom = fabric('#163b4d', {
     ...own,
     name: `${body}-bottom`,
+    under: body === 'him' && { from: hipY, hem },
     cloth: body === 'him' ? { where: lower, amount: 1.5 } : { where: lower, amount: 0.8, hem: 0.5 },
   })
   const mouth = add(
@@ -345,6 +397,7 @@ export async function makePerson(body) {
       lower.color.set(look.bottom)
       hairColor.set(look.tone > 1 ? HAIR_DARK : HAIR)
       browMat.color.copy(hairColor)
+      scalp.value.set(hairColor.r, hairColor.g, hairColor.b, style === 'none' ? 0 : 1)
       for (const k in hairs) {
         hairs[k].visible = k === style
         for (const m of hairs[k].children) m.material.color.copy(hairColor)
