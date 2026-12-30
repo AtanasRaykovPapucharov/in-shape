@@ -234,7 +234,6 @@ const week = computed(() =>
     border-radius: 14px;
     background: var(--bg);
     color: var(--ink);
-    color-scheme: dark;
     font-family: var(--display);
     font-weight: 800;
     font-size: clamp(32px, 10vw, 40px);
@@ -253,7 +252,7 @@ const week = computed(() =>
   border: 0;
   border-radius: 20px;
   background: var(--wash);
-  color: #fff;
+  color: var(--ink);
   font: inherit;
   line-height: 1.25;
   cursor: pointer;
@@ -263,7 +262,7 @@ const week = computed(() =>
     line-height: 1;
   }
   &[aria-checked='true'] {
-    box-shadow: 0 0 0 4px var(--accent);
+    box-shadow: 0 0 0 4px var(--mark);
   }
 }
 .moons {
@@ -331,8 +330,7 @@ const week = computed(() =>
 }
 .night {
   padding: 44px 20px 48px;
-  background: linear-gradient(var(--bg), #26306f 50%, var(--bg));
-  color: #fff;
+  background: var(--wash);
 }
 .in {
   max-width: 680px;
@@ -353,8 +351,8 @@ const week = computed(() =>
     height: 56px;
     border: 0;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.16);
-    color: #fff;
+    background: color-mix(in srgb, var(--ink) 11%, transparent);
+    color: var(--ink);
     font-size: 30px;
     line-height: 1;
     cursor: pointer;
@@ -373,14 +371,14 @@ const week = computed(() =>
     padding: 0 12px;
     border: 0;
     border-radius: 12px;
-    background: rgb(255 255 255 / 0.14);
-    color: #fff;
+    background: color-mix(in srgb, var(--ink) 11%, transparent);
+    color: var(--ink);
     font: inherit;
     font-size: 15px;
     cursor: pointer;
     &[aria-checked='true'] {
-      background: #ffefc4;
-      color: #18235a;
+      background: var(--accent);
+      color: var(--on-accent);
       font-weight: 750;
     }
   }

@@ -51,6 +51,8 @@ const ART = {
   quests: { text: '30' },
   tests: { d: 'M-28 20V4H-14V20ZM-7 20V-8H7V20ZM14 20V-22H28V20Z' },
   hours: { d: FOUR },
+  mindTest: { text: '?!' },
+  allAreas: { d: 'M0 -30L28 -9L18 24H-18L-28 -9ZM0 -15L-14 -5L-9 12H9L14 -5Z' },
 }
 const art = computed(() => ART[props.id])
 </script>
@@ -89,7 +91,7 @@ const art = computed(() => ART[props.id])
   }
   svg {
     opacity: 1;
-    color: var(--accent);
+    color: var(--mark);
     transform: rotate(-7deg);
   }
   &:nth-child(even) svg {

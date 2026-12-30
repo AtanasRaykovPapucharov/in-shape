@@ -1,7 +1,7 @@
 <template>
   <q-page>
-    <TopBar :title="$t('settings.title')" @back="$router.push('/me')" />
-    <div class="wrap">
+    <div class="wrap page">
+      <h1>{{ $t('settings.title') }}</h1>
       <section class="stack">
         <h2>{{ $t('settings.skin') }}</h2>
         <p class="sub">{{ $t('settings.skinText') }}</p>
@@ -44,6 +44,11 @@
             {{ $t(`settings.themes.${m}`) }}
           </button>
         </div>
+      </section>
+
+      <section class="section">
+        <h2>{{ $t('colors.title') }}</h2>
+        <ColorStudio />
       </section>
 
       <section class="section">
@@ -210,9 +215,9 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
+import ColorStudio from '@/components/ColorStudio.vue'
 import HealthPicker from '@/components/HealthPicker.vue'
 import SkinPicker from '@/components/SkinPicker.vue'
-import TopBar from '@/components/TopBar.vue'
 import { useGame } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { LEVELS } from '@/data/plan'
@@ -284,6 +289,12 @@ function reset() {
 </script>
 
 <style lang="scss" scoped>
+.page {
+  padding-top: calc(24px + var(--head-h));
+}
+h1 {
+  margin-bottom: 28px;
+}
 .cols {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -142,7 +142,7 @@ function practice() {
 .mudras {
   --hand: min(66vw, 42svh, 340px);
   padding: 56px 0 48px;
-  background: radial-gradient(circle at 50% 38%, #2b2f86, #14143c 62%);
+  background: radial-gradient(circle at 50% 38%, var(--deep-2), var(--deep) 62%);
   color: #fff;
   overflow: hidden;
 }
@@ -238,7 +238,7 @@ function practice() {
     line-height: 0.95;
   }
   .sub {
-    color: #ffe3a3;
+    color: var(--deep-mark);
     font-weight: 700;
   }
   .use {
@@ -250,8 +250,8 @@ function practice() {
   .btn {
     width: 100%;
     margin-top: 20px;
-    background: #ffe3a3;
-    color: #14143c;
+    background: var(--deep-mark);
+    color: var(--deep);
   }
 }
 dl {
@@ -265,7 +265,7 @@ dl {
   line-height: 1.35;
 }
 dt {
-  color: #b3bdec;
+  color: var(--deep-sub);
 }
 dd {
   margin: 0;
@@ -275,12 +275,8 @@ dd {
   display: flex;
   gap: 2px;
   margin-top: 24px;
-  padding: 4px 20px;
+  padding: 4px 20px 12px;
   overflow-x: auto;
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
   button {
     flex: none;
     width: 60px;

@@ -24,9 +24,13 @@ const lit = computed(() => {
   width: 100%;
 }
 .dark {
-  fill: rgb(255 255 255 / 0.14);
+  fill: currentcolor;
+  fill-opacity: 0.14;
 }
 .lit {
+  fill: #eeb64a;
+}
+.body--dark .lit {
   fill: #ffefc4;
 }
 </style>

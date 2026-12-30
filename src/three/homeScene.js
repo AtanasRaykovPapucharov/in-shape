@@ -154,7 +154,7 @@ export function createHomeScene(canvas, { still = false } = {}) {
       uMap: { value: null },
       uGlow: { value: raw(new Color(), GLOW[id]) },
       // the moon is far brighter than the other worlds, its name must stay readable
-      uTint: { value: id === 'sleep' ? new Color(0.66, 0.7, 0.92) : new Color(1, 1, 1) },
+      uTint: { value: id === 'sleep' ? new Color(1.05, 1, 0.95) : new Color(1, 1, 1) },
       uTurn: { value: 0 },
       uEnter: { value: 0 },
     }
@@ -274,8 +274,8 @@ export function createHomeScene(canvas, { still = false } = {}) {
 
   return {
     ready,
-    setSkin(id) {
-      uniforms.uNight.value = id === 'ninja' ? 1 : 0
+    setNight(on) {
+      uniforms.uNight.value = on ? 1 : 0
       if (still) draw(performance.now())
     },
     /** `rects`: { body: DOMRect, … } relative to the canvas. */

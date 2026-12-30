@@ -1,5 +1,6 @@
 <template>
   <q-layout view="hhh lpr fff" class="main" :class="world">
+    <AppHeader :solid="!world" />
     <nav class="nav" :aria-label="$t('app.name')">
       <router-link class="brand" to="/"><AppLogo /></router-link>
       <router-link
@@ -22,9 +23,10 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import AppHeader from '@/components/AppHeader.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import { WORLDS } from '@/data/worlds'
-import { iBody, iDojo, iHome, iMe, iMind, iMoon, iTrail } from '@/icons'
+import { iBody, iDojo, iHome, iMind, iMoon, iSettings, iTrail } from '@/icons'
 
 const route = useRoute()
 /** The home screen and the four worlds bring their own colours. */
@@ -34,18 +36,19 @@ const world = computed(() => {
 })
 const links = [
   { to: '/', key: 'home', icon: iHome },
-  { to: '/body', key: 'body', icon: iBody },
   { to: '/trail', key: 'trail', icon: iTrail },
+  { to: '/body', key: 'body', icon: iBody },
   { to: '/spirit', key: 'spirit', icon: iDojo },
   { to: '/mind', key: 'mind', icon: iMind },
   { to: '/sleep', key: 'sleep', icon: iMoon },
-  { to: '/me', key: 'me', icon: iMe, wide: true },
+  { to: '/settings', key: 'settings', icon: iSettings, wide: true }, // phones reach it from the profile
 ]
 </script>
 
 <style lang="scss">
 body {
   --nav-h: calc(64px + env(safe-area-inset-bottom));
+  --head-h: calc(66px + env(safe-area-inset-top));
 }
 .nav {
   position: fixed;
@@ -60,12 +63,12 @@ body {
   .brand {
     display: none;
   }
+  .link.wide {
+    display: none;
+  }
   .link {
     flex: 1;
     min-width: 0;
-    &.wide {
-      display: none;
-    }
     display: grid;
     place-content: center;
     justify-items: center;
@@ -91,8 +94,11 @@ body {
     }
   }
 }
-body .main .page-body {
+/* rails measure themselves by the page; the other pages hold fixed parts, so they stay plain */
+.main[class*='w-'] .page-body {
   container-type: inline-size;
+}
+body .main .page-body {
   padding-bottom: var(--nav-h) !important;
 }
 
@@ -100,6 +106,7 @@ body .main .page-body {
   body {
     --nav-w: 232px;
     --nav-h: 0px;
+    --head-h: 0px;
   }
   .nav {
     inset: 0 auto 0 0;

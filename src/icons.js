@@ -20,7 +20,6 @@ export {
   symRoundedMusicNote as iMusic,
   symRoundedMyLocation as iLocate,
   symRoundedPause as iPause,
-  symRoundedPerson as iMe,
   symRoundedPlayArrow as iPlay,
   symRoundedReplay as iReplay,
   symRoundedSelfImprovement as iDojo,

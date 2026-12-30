@@ -149,6 +149,10 @@ export default {
     },
   ],
   quests: {
+    puzzle: {
+      name: 'A puzzle',
+      text: 'Play one of the games on the Mind page and reach its goal.',
+    },
     learn: {
       name: 'Learn something new',
       text: '10 minutes with a book, a podcast or a new word.',
@@ -208,6 +212,8 @@ export default {
     },
   },
   badges: {
+    mindTest: ['I know my mind', 'Take the intelligence test'],
+    allAreas: ['Five areas', 'Play in every area of the mind'],
     first: ['First step', 'Finish day 1'],
     streak3: ['Three in a row', 'A 3-day streak'],
     streak7: ['A whole week', 'A 7-day streak'],
@@ -507,6 +513,9 @@ export default {
     aasm: 'AASM: healthy sleep habits.',
     cdc: 'CDC: how much sleep you need by age.',
     nhlbi: 'NHLBI: sleep phases and cycles.',
+    brain: 'Review by Simons and colleagues (2016): what mind games change.',
+    nightPhoto: 'Jared Evans, Unsplash: the dunes under the stars in Sleep.',
+    moonPhoto: 'Tim McCartney, Unsplash: the moon.',
     akademi: 'Akademi: the 24 mudras of Mohiniattam and what they mean.',
     kerala: 'Cyber Kerala: names and meanings of the Kathakali mudras.',
     musala: 'SummitPost: Musala peak, 2925 m.',

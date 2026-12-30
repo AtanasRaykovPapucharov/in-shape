@@ -1,12 +1,11 @@
 <template>
-  <svg viewBox="-200 -170 400 330" preserveAspectRatio="xMidYMid slice" class="float">
-    <g :transform="`translate(0 ${96 + 5 * Math.sin(time * 0.8)}) scale(1.15)`">
-      <ellipse cx="0" cy="8" rx="112" ry="13" fill="#CDD5FA" opacity="0.5" />
-      <path
-        d="M-112 6c-14-4-12-20 2-20 4-14 26-16 34-5 12-8 30-6 38 3 12-9 34-8 42 2 12-7 30-5 36 5 14-7 34-4 38 9 16 0 18 18 4 22-30 8-164 8-194-16z"
-        fill="#E4E9FF"
-        transform="translate(-22 16) scale(1.05 1)"
-      />
+  <div class="dream">
+    <img :src="worldUrl('moon')" alt="" class="moon" />
+    <svg
+      viewBox="-150 -90 300 130"
+      class="rest"
+      :style="{ transform: `translateY(${6 * Math.sin(time * 0.8)}px)` }"
+    >
       <FigureParts :pose="P.savasana" :time="time" />
       <text
         v-for="i in 3"
@@ -18,22 +17,39 @@
       >
         z
       </text>
-    </g>
-  </svg>
+    </svg>
+  </div>
 </template>
 
 <script setup>
 import FigureParts from './FigureParts.vue'
 import { useClock } from '@/composables/useClock'
 import P from '@/figure/poses'
+import { worldUrl } from '@/data/worlds'
 
 const time = useClock(0.6, { fps: 24 })
 </script>
 
 <style scoped>
-.float {
-  width: 100%;
-  height: 100%;
+.dream {
+  position: absolute;
+  inset: 0;
+}
+.moon {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  width: min(46cqw, 26svh);
+  height: auto;
+  translate: -50% 0;
+  filter: drop-shadow(0 0 34px rgb(255 214 140 / 0.5));
+}
+.rest {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  width: min(92cqw, 520px);
+  translate: -50% 0;
 }
 text {
   fill: #fff;

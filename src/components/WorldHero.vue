@@ -6,12 +6,6 @@
       <i v-if="id === 'body'" class="torch" />
     </div>
     <div class="art" aria-hidden="true"><slot /></div>
-    <router-link to="/" class="corner" :aria-label="$t('nav.home')"
-      ><q-icon :name="iBack" size="26px"
-    /></router-link>
-    <router-link to="/me" class="corner me" :aria-label="$t('nav.me')"
-      ><q-icon :name="iMe" size="26px"
-    /></router-link>
     <div class="words">
       <h1>{{ $t(`pillars.${id}`) }}</h1>
       <p>{{ $t(`world.${id}`) }}</p>
@@ -22,7 +16,6 @@
 
 <script setup>
 import { worldUrl } from '@/data/worlds'
-import { iBack, iMe } from '@/icons'
 
 /** A full screen: the picture, the name of the world and one thing to do. */
 defineProps({ id: { type: String, required: true } })
@@ -47,10 +40,10 @@ defineProps({ id: { type: String, required: true } })
     position: absolute;
     z-index: -1;
     inset: 44% 0 0;
-    background: linear-gradient(transparent, var(--bg) 88%);
+    background: linear-gradient(transparent, var(--shade) 88%);
   }
   &.mind {
-    background: radial-gradient(circle at 50% 36%, #2b2f86, var(--bg) 70%);
+    background: radial-gradient(circle at 50% 36%, var(--deep-2), var(--shade) 70%);
   }
 }
 .photo {
@@ -168,23 +161,6 @@ p {
   max-width: 34ch;
   font-size: 19px;
   line-height: 1.4;
-}
-.corner {
-  position: absolute;
-  z-index: 2;
-  top: calc(10px + env(safe-area-inset-top));
-  left: 12px;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  background: rgb(0 0 0 / 0.38);
-  &.me {
-    left: auto;
-    right: 12px;
-  }
 }
 @media (max-height: 640px) {
   h1 {

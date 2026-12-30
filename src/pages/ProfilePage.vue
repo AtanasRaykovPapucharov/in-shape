@@ -167,7 +167,7 @@ const stats = computed(() => [
   grid-template-columns: 150px minmax(0, 1fr);
   gap: 20px;
   align-items: center;
-  padding: calc(24px + env(safe-area-inset-top)) max(20px, calc(50% - 340px)) 24px;
+  padding: calc(24px + var(--head-h)) max(20px, calc(50% - 340px)) 24px;
 }
 .pic {
   position: relative;
@@ -267,7 +267,7 @@ const stats = computed(() => [
     color: var(--on-accent);
   }
   &.now {
-    box-shadow: inset 0 0 0 3px var(--accent);
+    box-shadow: inset 0 0 0 3px var(--mark);
     color: var(--ink);
   }
 }

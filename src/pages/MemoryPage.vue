@@ -37,24 +37,22 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useQuasar } from 'quasar'
 import TopBar from '@/components/TopBar.vue'
 import HeroFigure from '@/components/HeroFigure.vue'
 import { useGame } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { useSkin } from '@/composables/useSkin'
-import { useLabels } from '@/composables/useLabels'
+import { useCheer } from '@/composables/useCheer'
 import { MEMORY_GOAL } from '@/data/rewards'
 import { keyPose } from '@/figure/animate'
 import { buzz, cue, unlockAudio } from '@/audio/engine'
 
 const PADS = ['tree', 'warrior', 'cobra', 'boat']
-const $q = useQuasar()
 const { t } = useI18n()
 const game = useGame()
 const settings = useSettings()
 const { skin } = useSkin()
-const { badge } = useLabels()
+const cheer = useCheer()
 
 const phase = ref('idle') // idle | watch | repeat | over
 const sequence = ref([])
@@ -121,10 +119,7 @@ function lose(i) {
   wrong.value = i
   phase.value = 'over'
   if (settings.haptics) buzz([120])
-  const { xp, badges } = game.saveMemory(reached.value)
-  if (xp) $q.notify({ message: `+${t('common.xp', { n: xp })}`, color: 'positive', timeout: 1500 })
-  for (const b of badges)
-    $q.notify({ message: `${t('finish.badges', 1)}: ${badge(b)[0]}`, color: 'secondary' })
+  cheer(game.saveMemory(reached.value))
 }
 onBeforeUnmount(clear)
 </script>

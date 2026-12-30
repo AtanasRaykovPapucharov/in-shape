@@ -1,7 +1,6 @@
 <template>
   <q-page class="trail">
     <header class="hud">
-      <div class="logo"><AppLogo /></div>
       <button
         type="button"
         class="stat"
@@ -90,7 +89,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
-import AppLogo from '@/components/AppLogo.vue'
 import DailyTasks from '@/components/DailyTasks.vue'
 import TrailMap from '@/components/TrailMap.vue'
 import { useGame } from '@/stores/game'
@@ -177,31 +175,30 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 <style lang="scss" scoped>
 .trail {
   overflow-x: clip;
+  padding-top: var(--head-h);
 }
 .hud {
   position: sticky;
   z-index: 10;
-  top: 0;
+  top: var(--head-h);
+  height: 0;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 56px;
-  padding: calc(6px + env(safe-area-inset-top)) 12px 6px 16px;
-  background: var(--bg);
-}
-.logo {
-  height: 22px;
-  margin-inline-end: auto;
+  align-items: flex-start;
+  gap: 8px;
+  padding-inline: 16px;
+  > * {
+    margin-top: 10px;
+  }
 }
 .stat {
   display: flex;
   align-items: center;
   gap: 3px;
   min-height: 44px;
-  padding: 0 7px;
+  padding: 0 14px 0 10px;
   border: 0;
-  border-radius: 10px;
-  background: none;
+  border-radius: 99px;
+  background: var(--bg);
   color: var(--ink);
   font: inherit;
   font-weight: 750;
@@ -212,7 +209,7 @@ button.stat {
 .fire {
   color: var(--sub);
   &.lit {
-    color: var(--accent);
+    color: var(--mark);
   }
 }
 .scene {

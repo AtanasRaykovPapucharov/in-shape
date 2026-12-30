@@ -3,16 +3,10 @@
     <section
       ref="stage"
       class="stage"
-      :class="{ gl, leaving }"
+      :class="{ gl, leaving, night }"
       :style="{ backgroundImage: gl ? 'none' : `url(${worldUrl('home')})` }"
     >
       <canvas ref="canvas" class="view" aria-hidden="true" />
-      <header class="bar">
-        <div class="logo"><AppLogo /></div>
-        <router-link to="/me" class="me" :aria-label="$t('nav.me')">
-          <HeroFigure :pose="P.standFront" fit alive />
-        </router-link>
-      </header>
       <h1 class="hidden-title">{{ $t('app.name') }}</h1>
       <div class="orbs">
         <a
@@ -50,23 +44,24 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
-import AppLogo from '@/components/AppLogo.vue'
 import ChallengeCard from '@/components/ChallengeCard.vue'
 import DailyTasks from '@/components/DailyTasks.vue'
-import HeroFigure from '@/components/HeroFigure.vue'
 import MessageBand from '@/components/MessageBand.vue'
 import MudraCarousel from '@/components/MudraCarousel.vue'
 import { useGame } from '@/stores/game'
 import { useSkin } from '@/composables/useSkin'
 import { reducedMotion } from '@/composables/useClock'
 import { WORLDS, orbUrl, worldUrl } from '@/data/worlds'
-import P from '@/figure/poses'
 import { iCheck } from '@/icons'
 
 const router = useRouter()
 const game = useGame()
+const $q = useQuasar()
 const { id: skin } = useSkin()
+/** Dark mode and the ninja look turn the sunrise into a moonlit night. */
+const night = computed(() => $q.dark.isActive || skin.value === 'ninja')
 const cared = computed(() => game.caredToday)
 
 const stage = ref(null)
@@ -99,7 +94,7 @@ onMounted(async () => {
   } catch {
     return // no WebGL: the painted background and plain spheres stay
   }
-  scene.setSkin(skin.value)
+  scene.setNight(night.value)
   scene.cared(cared.value)
   await nextTick()
   layout()
@@ -115,7 +110,7 @@ onBeforeUnmount(() => {
   scene?.dispose()
   scene = null
 })
-watch(skin, (s) => scene?.setSkin(s))
+watch(night, (n) => scene?.setNight(n))
 watch(cared, (c) => scene?.cared(c))
 
 async function enter(id) {
@@ -130,6 +125,7 @@ async function enter(id) {
 .stage {
   position: relative;
   min-height: calc(100svh - var(--nav-h));
+  padding-top: var(--head-h);
   display: flex;
   flex-direction: column;
   background-size: cover;
@@ -143,7 +139,16 @@ async function enter(id) {
   position: absolute;
   z-index: -1;
   inset: 55% 0 0;
-  background: linear-gradient(transparent, rgb(35 36 47 / 0.82) 60%, var(--bg));
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--shade) 82%, transparent) 60%,
+    var(--shade)
+  );
+}
+/* without WebGL the photo itself is dyed */
+.night {
+  background-color: #33448f;
+  background-blend-mode: luminosity;
 }
 .view {
   position: absolute;
@@ -155,26 +160,6 @@ async function enter(id) {
 }
 .gl > .view {
   opacity: 1;
-}
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: calc(12px + env(safe-area-inset-top)) 16px 0 20px;
-}
-/* dark letters on the bright morning sky, white ones at night */
-.logo {
-  color: #33200a;
-  --accent: #d9432f;
-  height: min(10.8vw, 50px);
-}
-.me {
-  width: 48px;
-  height: 48px;
-  padding: 5px 0 0;
-  border-radius: 50%;
-  background: #fff;
-  overflow: hidden;
 }
 .hidden-title {
   position: absolute;
@@ -217,7 +202,6 @@ async function enter(id) {
 .leaving {
   h1,
   .orb,
-  .bar,
   .challenge {
     opacity: 0;
     transition: opacity 0.25s;
@@ -244,12 +228,6 @@ async function enter(id) {
     width: min(100%, 23svh);
   }
 }
-@media (min-width: 960px) {
-  /* the side menu already carries the logo */
-  .logo {
-    visibility: hidden;
-  }
-}
 @media (min-width: 760px) {
   .orbs {
     max-width: 1000px;
@@ -260,9 +238,5 @@ async function enter(id) {
     width: min(100%, 230px, 32svh);
     font-size: 58px;
   }
-}
-:global(.skin-ninja .stage .logo) {
-  color: #fff;
-  --accent: #ffc95c;
 }
 </style>

@@ -11,6 +11,7 @@ import { useSettings } from '@/stores/settings'
 import { useGame } from '@/stores/game'
 import { PICTURES, mudraUrl } from '@/data/worlds'
 import { MUDRAS } from '@/data/rewards'
+import { themeCss } from '@/core/palette'
 import { useSkin } from '@/composables/useSkin'
 
 const $q = useQuasar()
@@ -21,6 +22,11 @@ const game = useGame()
 const { id: skin } = useSkin()
 
 watchEffect(() => $q.dark.set(settings.theme === 'auto' ? 'auto' : settings.theme === 'dark'))
+const sheet = document.head.appendChild(document.createElement('style'))
+watchEffect(() => {
+  const look = { dark: $q.dark.isActive, ninja: skin.value === 'ninja' }
+  sheet.textContent = themeCss(settings.colors, look)
+})
 watchEffect(() => {
   document.documentElement.lang = settings.lang
   document.title = t('app.name')
@@ -59,6 +65,7 @@ onMounted(() => {
   timer = setInterval(wake, 60_000)
 })
 onBeforeUnmount(() => {
+  sheet.remove()
   document.removeEventListener('visibilitychange', wake)
   clearInterval(timer)
 })

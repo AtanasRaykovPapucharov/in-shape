@@ -10,6 +10,7 @@ const routes = [
       { path: 'sleep', component: () => import('@/pages/SleepPage.vue') },
       { path: 'mind', component: () => import('@/pages/MindPage.vue') },
       { path: 'me', component: () => import('@/pages/ProfilePage.vue') },
+      { path: 'settings', component: () => import('@/pages/SettingsPage.vue') },
     ],
   },
   {
@@ -18,10 +19,22 @@ const routes = [
     children: [
       { path: 'day/:day(\\d+)', component: () => import('@/pages/DayPage.vue') },
       { path: 'exercises/:id', component: () => import('@/pages/ExercisePage.vue') },
-      { path: 'mind', component: () => import('@/pages/MindPage.vue') },
-      { path: 'memory', component: () => import('@/pages/MemoryPage.vue') },
+      {
+        path: 'memory',
+        component: () => import('@/pages/MemoryPage.vue'),
+        meta: { world: 'mind' },
+      },
+      {
+        path: 'play/:game',
+        component: () => import('@/pages/PuzzlePage.vue'),
+        meta: { world: 'mind' },
+      },
+      {
+        path: 'mind-test',
+        component: () => import('@/pages/MindTestPage.vue'),
+        meta: { world: 'mind' },
+      },
       { path: 'test', component: () => import('@/pages/TestPage.vue') },
-      { path: 'settings', component: () => import('@/pages/SettingsPage.vue') },
       { path: 'about', component: () => import('@/pages/AboutPage.vue') },
       { path: 'welcome', component: () => import('@/pages/WelcomePage.vue') },
       { path: 'train', component: () => import('@/pages/PlayerPage.vue') },

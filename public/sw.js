@@ -1,6 +1,6 @@
 // Offline support. Hashed files never change, so they are served from the cache first;
 // the page itself is fetched fresh whenever there is a connection.
-const CACHE = 'forma-v2'
+const CACHE = 'forma-v3'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./'])))

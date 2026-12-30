@@ -18,6 +18,7 @@ import {
   rankOf,
   unlocksAt,
 } from '@/data/rewards'
+import { areaOf, goalFor } from '@/mind/games'
 
 const KEY = 'forma.game.v1'
 const PILLAR_OF_KIND = {
@@ -60,6 +61,8 @@ const defaults = () => ({
     ritual: { date: null, ids: [], paid: false },
   },
   memory: { best: 0, date: null },
+  mind: {}, // game id -> { plays, level, best, last, paid }
+  mindTests: [], // { date, kind, secs, total, areas }
 })
 
 /** Everything worth saving; `today` is always read from the clock. */
@@ -69,6 +72,7 @@ export const useGame = defineStore('game', {
   state: () => {
     const state = { ...mergeState(defaults(), storage.get(KEY)), today: isoDate() }
     state.profile.mudra = knownMudra(state.profile.mudra)
+    state.mindTests = state.mindTests.filter((t) => t?.areas)
     return state
   },
 
@@ -106,7 +110,10 @@ export const useGame = defineStore('game', {
     caredToday(s) {
       const out = {
         body: false,
-        mind: s.memory.date === s.today,
+        mind:
+          s.memory.date === s.today ||
+          Object.values(s.mind).some((g) => g.last === s.today) ||
+          s.mindTests.at(-1)?.date === s.today,
         spirit: false,
         sleep: Boolean(s.sleep.log[s.today]),
       }
@@ -125,6 +132,9 @@ export const useGame = defineStore('game', {
         quests: s.totals.quests,
         tests: s.tests.length,
         minutes: s.totals.secs / 60,
+        mindTests: s.mindTests.length,
+        areas: new Set([...Object.keys(s.mind).map(areaOf), ...(s.memory.best ? ['memory'] : [])])
+          .size,
       }
     },
     isOpen() {
@@ -251,6 +261,41 @@ export const useGame = defineStore('game', {
       return { xp: XP.memory, badges: this.checkBadges() }
     },
 
+    /** Where the next round of a mind game starts. */
+    startLevel(id) {
+      return Math.max(1, (this.mind[id]?.level ?? 1) - 1)
+    },
+    /** Stores a round of a mind game; the first win of the day earns XP. */
+    saveGame(id, { right, level }) {
+      const old = this.mind[id] ?? { plays: 0, level: 1, best: 0, paid: null }
+      const won = right >= goalFor(id)
+      const pays = won && old.paid !== this.today
+      this.mind = {
+        ...this.mind,
+        [id]: {
+          plays: old.plays + 1,
+          level,
+          best: Math.max(old.best, right),
+          last: this.today,
+          paid: pays ? this.today : old.paid,
+        },
+      }
+      return this.rewardMind(pays ? XP.puzzle : 0)
+    },
+    saveMindTest(result) {
+      const first = this.mindTests.at(-1)?.date !== this.today
+      this.mindTests = [...this.mindTests, { date: this.today, ...result }].slice(-40)
+      return this.rewardMind(first ? XP.mindTest : 0)
+    },
+    rewardMind(xp) {
+      if (!xp) return { xp: 0, badges: this.checkBadges() }
+      this.xp += xp
+      const quest = this.todayQuests.find((q) => q.id === 'puzzle' && !q.done)
+      if (quest) return { xp: xp + XP.quest, badges: this.toggleQuest('puzzle').badges }
+      this.pillars.mind++
+      return { xp, badges: this.checkBadges() }
+    },
+
     /** Last night, noted in the morning: hours slept and how it felt (1 to 5). */
     logSleep(hours, quality) {
       const isNew = !this.sleep.log[this.today]
@@ -306,6 +351,7 @@ export const useGame = defineStore('game', {
         if (data?.kind !== EXPORT_KIND || !data.state) return false
         const next = mergeState(defaults(), data.state)
         next.profile.mudra = knownMudra(next.profile.mudra)
+        next.mindTests = next.mindTests.filter((t) => t?.areas)
         const count = Object.keys(next.days).length
         for (let d = 1; d <= count; d++) if (!next.days[d]?.date) return false
         if (

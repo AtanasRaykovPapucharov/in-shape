@@ -8,6 +8,7 @@ export default {
     mind: 'Mind',
     sleep: 'Sleep',
     me: 'Profile',
+    settings: 'Settings',
   },
   common: {
     day: 'Day {n}',
@@ -393,7 +394,7 @@ export default {
       'The poses, breathing techniques and their order follow Vasil Tosev’s practice. The descriptions are newly written and the figures were drawn for this app. The book’s advice on cleanses, fasting and stopping medication is left out on purpose. The sleep section starts from ideas in Kacper Postawski’s “Powerful Sleep”, checked against AASM, CDC and NHLBI. His advice to sleep 4 to 6 hours is not included.',
     credits: 'Music, pictures and typeface',
     creditsText:
-      'Music, figures, the moon and the night sky were made for this app. The mudras, sunrise, cave, nebula, tree and geometry come from the selfpi project. The meanings of the mudras follow Akademi and Cyber Kerala; when to hold them is our own idea. The typeface is Sofia Sans, OFL licence.',
+      'Music, figures and games were made for this app. The night sky and the moon are free photos from Unsplash. The mudras, sunrise, cave, nebula, tree and geometry come from the selfpi project. The meanings of the mudras follow Akademi and Cyber Kerala; when to hold them is our own idea. The typeface is Sofia Sans, OFL licence.',
   },
   notFound: {
     title: 'No footprints here',

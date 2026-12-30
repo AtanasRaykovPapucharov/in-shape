@@ -1,3 +1,7 @@
+import { AREAS, GAMES } from '@/mind/games'
+import { GROUPS, PEOPLE } from '@/mind/puzzles'
+import { makeRandom } from '@/mind/random'
+import { PRESETS } from '@/core/palette'
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n'
@@ -76,6 +80,45 @@ describe('texts', () => {
         for (const k of ['name', 'sub', 'use', 'says', 'how'])
           expect(m.mudras[id][k], `${id}.${k}`).toBeTruthy()
     }
+  })
+  it('names every mind game, area and colour palette', () => {
+    for (const m of [BASE.bg, BASE.en]) {
+      for (const [area, ids] of Object.entries(AREAS)) {
+        expect(m.mind.areas[area].text).toBeTruthy()
+        for (const id of ids) expect(m.mind.games[id].how, id).toBeTruthy()
+      }
+      expect(m.mind.groups).toHaveLength(GROUPS)
+      expect(m.mind.people).toHaveLength(PEOPLE)
+      for (const p of Object.keys(PRESETS)) expect(m.colors.presets[p], p).toBeTruthy()
+    }
+  })
+  it('has a text for everything a puzzle can say', () => {
+    const missing = new Set()
+    const look = ({ key, params = {}, list = [] }) => {
+      const all = [
+        key,
+        ...list,
+        ...Object.values(params)
+          .filter((v) => String(v)[0] === '@')
+          .map((v) => v.slice(6)),
+      ]
+      for (const k of all)
+        if (get(BASE.bg.mind, k.replace(/\[(\d+)\]/, '.$1')) === undefined) missing.add(k)
+    }
+    for (const [id, g] of Object.entries(GAMES))
+      for (let i = 0; i < 400; i++) {
+        const q = g.make(1 + (i % 8), makeRandom(i))
+        look(q.ask)
+        q.why.forEach(look)
+        ;[
+          ...(q.stage?.lines ?? []),
+          q.stage?.end,
+          ...(q.options ?? []).filter((o) => o.kind === 'say'),
+        ]
+          .filter(Boolean)
+          .forEach(look)
+        expect([...missing], id).toEqual([])
+      }
   })
   it('mentions ninjas only in the ninja look', () => {
     const { settings: _s, ...rest } = BASE.bg

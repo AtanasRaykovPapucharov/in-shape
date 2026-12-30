@@ -11,6 +11,8 @@ export const XP = {
   quest: 15,
   test: 40,
   memory: 20,
+  puzzle: 15,
+  mindTest: 40,
   sleep: 10,
   ritual: 20,
 }
@@ -56,12 +58,14 @@ export const BADGES = [
   { id: 'quests', test: (s) => s.quests >= 30 },
   { id: 'tests', test: (s) => s.tests >= 4 },
   { id: 'hours', test: (s) => s.minutes >= 300 },
+  { id: 'mindTest', test: (s) => s.mindTests >= 1 },
+  { id: 'allAreas', test: (s) => s.areas >= 5 },
 ]
 
 /** Daily tasks: one for the body, one for the mind, one for the spirit. */
 export const QUESTS = {
   body: ['walk', 'stairs', 'silent', 'flamingo', 'greens', 'stretch', 'floor', 'water'],
-  mind: ['screen', 'memory', 'learn', 'single', 'sleep'],
+  mind: ['screen', 'puzzle', 'memory', 'learn', 'single', 'sleep'],
   spirit: ['see', 'smile', 'play', 'love', 'be'],
 }
 export const PILLARS = Object.keys(QUESTS)

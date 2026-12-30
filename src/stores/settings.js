@@ -7,6 +7,7 @@ const defaults = () => ({
   lang: '',
   skin: 'classic', // classic | ninja
   theme: 'auto', // auto | light | dark
+  colors: { preset: 'original', custom: {} }, // see src/core/palette.js
   track: 'dawn',
   music: true,
   volume: 0.5,

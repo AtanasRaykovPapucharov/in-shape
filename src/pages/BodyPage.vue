@@ -154,8 +154,8 @@ function start() {
     font-size: 28px;
     cursor: pointer;
     &[aria-checked='true'] {
-      color: var(--accent);
-      box-shadow: inset 0 -4px 0 var(--accent);
+      color: var(--mark);
+      box-shadow: inset 0 -4px 0 var(--mark);
     }
   }
 }
@@ -176,7 +176,7 @@ function start() {
   text-decoration: none;
   line-height: 1.35;
   .q-icon {
-    color: var(--accent);
+    color: var(--mark);
   }
   strong {
     display: block;

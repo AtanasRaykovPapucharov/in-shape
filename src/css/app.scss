@@ -1,120 +1,93 @@
-// Two looks (skin-classic, skin-ninja), each with a light and a dark palette.
+// The colours themselves (--bg, --ink, --accent…) are written by src/core/palette.js.
+html {
+  scroll-padding-block: 76px 76px;
+}
 body {
-  --bg: #ffffff;
-  --wash: #e8f2f3;
-  --line: #cfe0e3;
-  --ink: #12303f;
-  --sub: #4b6672;
-  --accent: #ff6b5e;
-  --on-accent: #12303f;
   --good: #1d7a5c;
-  --nav: #ffffff;
-  --tile: #e3eef2;
   --q-primary: var(--accent);
   --display:
     'Sofia Sans Extra Condensed Variable', 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif;
 
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
   font-size: 17px;
   line-height: 1.5;
   overflow-wrap: break-word;
   -webkit-tap-highlight-color: transparent;
 
   &.body--dark {
-    --bg: #0f2530;
-    --wash: #1a3844;
-    --line: #2b4d5a;
-    --ink: #eef6f6;
-    --sub: #a8c1c9;
     --good: #6fd3ad;
-    --nav: #14303c;
   }
-
-  &.skin-ninja {
-    --wash: #eceefa;
-    --line: #d5daf0;
-    --ink: #17204a;
-    --sub: #555e8a;
-    --accent: #ff5a45;
-    --on-accent: #17204a;
-  }
-
-  &.skin-ninja.body--dark {
-    --bg: #10163a;
-    --wash: #1d2556;
-    --line: #323c78;
-    --ink: #f1f2fc;
-    --sub: #adb4dd;
-    --good: #6fd3ad;
-    --nav: #161d49;
-  }
-
   &.body--dark,
   &.body--light {
     background: var(--bg);
     color: var(--ink);
   }
 }
-
-// Every world colours its whole screen, menu included. The colours come from its picture.
-.w-home {
-  --bg: #23242f;
-  --wash: #33343f;
-  --line: #474957;
-  --ink: #fff8ec;
-  --sub: #c9c4bd;
-  --accent: #ffc95c;
-  --on-accent: #2a1c05;
-}
-.w-body {
-  --bg: #170c05;
-  --wash: #33200f;
-  --line: #573b21;
-  --ink: #fff3e2;
-  --sub: #dcbd98;
-  --accent: #ffb04a;
-  --on-accent: #2a1505;
-  --tile: #edd3a8;
-}
-.w-spirit {
-  --bg: #16051a;
-  --wash: #35103a;
-  --line: #5c2560;
-  --ink: #fff0f6;
-  --sub: #e2b3cd;
-  --accent: #ff7fae;
-  --on-accent: #2a0518;
-  --tile: #f7d6e4;
-}
-.w-mind {
-  --bg: #14143c;
-  --wash: #24265f;
-  --line: #3d4390;
-  --ink: #f0f3ff;
-  --sub: #b3bdec;
-  --accent: #ffe3a3;
-  --on-accent: #14143c;
-  --tile: #d5dfff;
-}
-.w-sleep {
-  --bg: #0b1030;
-  --wash: #1b2558;
-  --line: #35417f;
-  --ink: #f0f3ff;
-  --sub: #b4bfe8;
-  --accent: #ffe3a3;
-  --on-accent: #18235a;
-}
+// Home and every world colour their whole screen, menu included.
 .w-home,
 .w-body,
 .w-spirit,
 .w-mind,
 .w-sleep {
-  --nav: var(--bg);
   background: var(--bg);
   color: var(--ink);
+}
+
+// Scrollbars: a round thumb in the colour of the page, on its own background.
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: var(--bar-bg);
+}
+::-webkit-scrollbar-thumb {
+  min-width: 48px;
+  min-height: 48px;
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background: var(--bar) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+}
+// rows that slide sideways get a thinner, calmer one, lined up with the text
+.rail,
+.strip {
+  &::-webkit-scrollbar {
+    height: 10px;
+  }
+  &::-webkit-scrollbar-track {
+    margin-inline: var(--pad, 20px);
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--bar) 45%, transparent) content-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--bar) content-box;
+  }
+}
+.q-dialog ::-webkit-scrollbar-track {
+  background: transparent;
+}
+// Firefox only knows the short form
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bar) transparent;
+  }
+  html {
+    scrollbar-color: var(--bar) var(--bar-bg);
+  }
+}
+// on touch screens the finger is the scrollbar
+@media (hover: none) {
+  .rail::-webkit-scrollbar,
+  .strip::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 h1,
@@ -146,6 +119,10 @@ h3 {
   font-weight: 750;
 }
 
+// browsers restart box sizing inside an open <details>
+details > * {
+  box-sizing: border-box;
+}
 .sub {
   color: var(--sub);
 }
@@ -169,10 +146,7 @@ h3 {
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scroll-padding-inline: var(--pad);
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
+  padding-bottom: 10px;
   > * {
     flex: none;
     scroll-snap-align: start;
@@ -233,7 +207,7 @@ h3 {
 
   &[aria-checked='true'],
   &[aria-pressed='true'] {
-    box-shadow: inset 0 0 0 3px var(--accent);
+    box-shadow: inset 0 0 0 3px var(--mark);
     font-weight: 700;
   }
   &:disabled {
@@ -243,7 +217,7 @@ h3 {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--mark);
   outline-offset: 3px;
 }
 .q-focus-helper {

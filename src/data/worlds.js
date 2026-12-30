@@ -1,6 +1,6 @@
 const url = (file) => `${import.meta.env.BASE_URL ?? './'}worlds/${file}.webp`
 
-/** Big pictures: one per world, plus the two used between them. */
+/** Big pictures: one per world, plus the ones used between them. */
 const FILES = {
   home: 'sunrise',
   body: 'cave',
@@ -8,6 +8,7 @@ const FILES = {
   mind: 'geometry',
   sleep: 'night',
   tree: 'tree',
+  moon: 'moon-cut',
 }
 /** Pictures inside the four glass spheres. */
 const ORBS = { body: 'man', spirit: 'nebula', mind: 'geometry', sleep: 'moon' }

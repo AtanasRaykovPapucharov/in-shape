@@ -3,9 +3,10 @@
     <WorldHero id="mind">
       <StarFigure />
       <template #action>
-        <q-btn no-caps unelevated class="btn" to="/memory" :label="$t('quests.memory.name')" />
+        <q-btn no-caps unelevated class="btn" to="/mind-test" :label="$t('mind.test.title')" />
       </template>
     </WorldHero>
+    <MindGames />
     <MudraCarousel all />
     <section class="wrap">
       <h2 class="big">{{ $t('me.scrolls') }}</h2>
@@ -20,6 +21,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import MindGames from '@/components/MindGames.vue'
 import MudraCarousel from '@/components/MudraCarousel.vue'
 import StarFigure from '@/components/StarFigure.vue'
 import TipCard from '@/components/TipCard.vue'
