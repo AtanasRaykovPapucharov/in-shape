@@ -2,7 +2,12 @@
   <div
     v-if="step"
     class="player"
-    :style="{ background: scene.bg, color: scene.ink, '--wall': scene.disc, '--dusk': scene.bg }"
+    :style="{
+      background: fire ? '#2c1a24' : scene.bg,
+      color: scene.ink,
+      '--wall': scene.disc,
+      '--dusk': scene.bg,
+    }"
   >
     <header class="bar">
       <q-btn flat round :icon="iClose" :aria-label="$t('common.close')" @click="askLeave" />
@@ -46,7 +51,7 @@
       </div>
     </div>
 
-    <div class="stage" :class="{ hands: mudra }">
+    <div class="stage" :class="{ hands: mudra, fire }">
       <MudraMode v-if="mudra" class="mode" />
       <div class="arena">
         <BreathFlower
@@ -73,13 +78,14 @@
         v-if="!mudra"
         :pose="figure.pose"
         :breath="figure.breath"
+        :glow="glow"
         :time="time"
         alive
         driven
         fit
         mat
         turn
-        :mat-color="scene.bg"
+        :mat-color="fire ? EMBER_MAT : scene.bg"
         class="figure"
         :label="title"
       />
@@ -165,6 +171,7 @@ import { useRunner } from '@/composables/useRunner'
 import { useSkin } from '@/composables/useSkin'
 import { useWakeLock } from '@/composables/useWakeLock'
 import { isGuardian, stageOf } from '@/data/plan'
+import { EMBER_MAT } from '@/data/kriyas'
 import { FOES } from '@/data/rewards'
 import P from '@/figure/poses'
 import { leaveTo } from '@/router/back'
@@ -203,6 +210,8 @@ const stage = stageOf(session.day ?? game.current)
 const scene = computed(() => skin.value.scene[stage - 1])
 const foe = session.kind === 'day' && isGuardian(session.day) ? stage : 0
 
+const fire = session.kriya === 'fire'
+
 const run = useRunner(steps, (event, s) => {
   if (event === 'prep' || (event === 'work' && s.type === 'flow')) {
     if (foe && run.index.value > before) hits.value++
@@ -212,7 +221,8 @@ const run = useRunner(steps, (event, s) => {
   if (event === 'work') entry = reducedMotion() ? null : joinIn(shown, s)
   if (event === 'prep') {
     lastCue = ''
-    speak(stepName(s) + (s.side ? `. ${t(`player.side${s.side}`)}` : ''))
+    const more = s.part ? t(`fire.parts.${s.part}.text`) : s.side ? t(`player.side${s.side}`) : ''
+    speak(stepName(s) + (more && `. ${more}`))
   }
   if (event === 'work') {
     lastCue = ''
@@ -292,10 +302,14 @@ const figure = computed(() => {
   shown = now.pose
   return now
 })
+/** The inner fire: during the way into a step it already burns as it will there. */
+const glow = computed(() => (started.value ? (step.value.glow ?? 0) : 0))
 /** The chosen hand gesture, for techniques that leave the hands free. */
 const showHand = computed(
   () =>
-    step.value.type === 'breath' && ['full', 'even', 'longExhale', 'box'].includes(step.value.id),
+    step.value.type === 'breath' &&
+    !step.value.part &&
+    ['full', 'even', 'longExhale', 'box'].includes(step.value.id),
 )
 const hp = computed(() => Math.max(0, Math.round((1 - run.overall.value) * 100)))
 
@@ -331,6 +345,7 @@ const hint = computed(() => {
   const s = step.value
   if (mudra) return t(`mudras.${mudra}.${started.value ? 'use' : 'how'}`)
   if (!started.value) return `${t('player.soundHint')} ${t('player.safety')}`
+  if (s.part) return t(`fire.parts.${s.part}.text`)
   if (s.type === 'breath') {
     const side = breathing.value?.side
     return side ? t(`player.${side}`) : t(`breaths.${s.id}.text`)
@@ -372,6 +387,7 @@ function complete() {
     session.result = game.finishSession({
       kind: session.kind,
       day: session.day,
+      short: session.short,
       kriya: session.kriya,
       secs,
       breathSecs: Math.round(sum('breath')),
@@ -502,6 +518,10 @@ onBeforeUnmount(() => {
   );
   &.hands {
     background: radial-gradient(circle at 50% 46%, #2c2f7a, #12123a 72%);
+  }
+  &.fire {
+    --accent: #ff9a4d;
+    background: var(--ember);
   }
 }
 .duel + .stage {

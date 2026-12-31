@@ -7,12 +7,13 @@
       </div>
       <h1>{{ heading }}</h1>
       <p v-if="r.climbed">{{ $t('finish.climbed', { n: r.climbed, alt: game.altitude }) }}</p>
+      <p v-if="r.firstTime && session.short">{{ $t('finish.short') }}</p>
       <p v-if="r.firstTime && foe">{{ $t(`foes.${foe}.win`) }}</p>
     </section>
 
     <div class="wrap">
       <template v-if="r.tooShort">
-        <p>{{ $t(SHORT[session.kind] ?? 'player.leaveText') }}</p>
+        <p>{{ $t(fire ? 'fire.tooShort' : (SHORT[session.kind] ?? 'player.leaveText')) }}</p>
       </template>
       <template v-else>
         <dl class="score">
@@ -178,11 +179,12 @@ const remind = computed(() => r.value?.firstTime && session.day <= 3 && !asked)
 const dest = computed(() => (session.kind === 'day' ? '/trail' : session.back))
 const wearable = (u) => u.type === 'outfit' || u.type === 'accent'
 const SHORT = { day: 'finish.tooShort', kriya: 'kriya.tooShort' }
+const fire = session.kriya === 'fire'
 const beads = computed(() => game.kriyas[session.kriya]?.days ?? 0)
 const heading = computed(() => {
   if (r.value.tooShort) return t('finish.tooShortTitle')
   if (summit.value) return t('finish.summit')
-  if (session.kriya) return t('kriya.finish')
+  if (session.kriya) return t(fire ? 'fire.finish' : 'kriya.finish')
   if (session.kind === 'day') return t('finish.title', { n: session.day })
   return t(
     ['breath', 'mudra', 'sleep'].includes(session.kind) ? 'finish.titleBreath' : 'finish.titleFree',

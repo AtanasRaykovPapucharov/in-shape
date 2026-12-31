@@ -6,7 +6,10 @@ export function useLabels() {
   const list = (key) => Object.values(tm(key)).map((m) => rt(m))
   return {
     list,
-    stepName: (s) => t(s.type === 'breath' ? `breaths.${s.id}.name` : `ex.${s.id}.name`),
+    stepName: (s) =>
+      s.part
+        ? t(`fire.parts.${s.part}.name`)
+        : t(s.type === 'breath' ? `breaths.${s.id}.name` : `ex.${s.id}.name`),
     keyName: (id) => t(id[0] === '~' ? `breaths.${id.slice(1)}.name` : `ex.${id}.name`),
     unlockName: ({ type, id }) => {
       if (type === 'feature') return t(`features.${id}`)

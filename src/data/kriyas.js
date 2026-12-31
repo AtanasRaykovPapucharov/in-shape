@@ -25,6 +25,24 @@ export const KRIYAS = Object.fromEntries(
   ]),
 )
 export const KRIYA_IDS = Object.keys(KRIYAS)
+
+/**
+ * „Inner fire“ is not a kriya: the picture of a flame comes from the Tibetan tummo. The strong
+ * breath and the breath holds of the original are left out on purpose, what stays is slow breathing
+ * with an image. `part` names what to imagine, `glow` is how much the figure shines (0..1).
+ */
+export const FIRE = [
+  { id: 'grind', secs: 45 },
+  { breath: 'belly', secs: 48, part: 'settle', glow: 0.2 },
+  { breath: 'longExhale', secs: 60, part: 'spark', glow: 0.45 },
+  { breath: 'longExhale', secs: 90, part: 'flame', glow: 1 },
+  { breath: 'longExhale', secs: 60, part: 'warmth', glow: 0.75 },
+  { id: 'savasana', secs: 90, part: 'embers', glow: 0.35 },
+]
+/** The mat in its dark room. */
+export const EMBER_MAT = '#6e3a30'
+/** Everything that is done as a set with its own beads. */
+export const SETS = { ...KRIYAS, fire: FIRE }
 /** The pose on the card of each kriya. */
 export const KRIYA_POSE = {
   dawn: 'rays',
@@ -40,15 +58,18 @@ export const LENGTHS = { short: 0.7, usual: 1, long: 1.6 }
 /** By tradition one kriya is kept for forty days. */
 export const BEADS = 40
 
-/** The steps of a kriya, with safe stand-ins for the health flags of the player. */
+/** The steps of a kriya or of the inner fire, with safe stand-ins for the health flags of the player. */
 export function buildKriya(id, { length = 'usual', conditions = [] } = {}) {
   const k = LENGTHS[length] ?? 1
   const seen = new Set()
-  return KRIYAS[id].flatMap((it) => {
-    if (it.breath) return [breathStep(it.breath, it.secs * k)]
+  return SETS[id].flatMap((it) => {
+    const { part, glow } = it
+    const own = part ? { part, glow } : {}
+    if (it.breath) return [{ ...breathStep(it.breath, it.secs * k), ...own }]
     const safe = safeExercise(it.id, conditions)
     if (!safe || seen.has(safe)) return []
     seen.add(safe)
-    return exerciseSteps(safe, { secs: Math.round((it.secs * k) / 5) * 5 })
+    const secs = Math.round((it.secs * k) / 5) * 5
+    return exerciseSteps(safe, { secs }).map((s) => ({ ...s, ...own }))
   })
 }

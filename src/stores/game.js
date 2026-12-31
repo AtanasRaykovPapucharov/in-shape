@@ -18,6 +18,7 @@ import {
   rankOf,
   unlocksAt,
 } from '@/data/rewards'
+import { KRIYA_IDS } from '@/data/kriyas'
 import { areaOf, goalFor } from '@/mind/games'
 import { reportDays, reportEnding } from '@/hub.js'
 
@@ -49,7 +50,7 @@ const defaults = () => ({
     mudra: 'mudrakhya',
   },
   xp: 0,
-  days: {}, // day -> { date, secs, mood }
+  days: {}, // day -> { date, secs, mood, short }
   log: [], // { date, kind, secs }
   streak: { count: 0, best: 0, last: null, shields: 1 },
   quests: {}, // date -> [ids]
@@ -145,7 +146,7 @@ export const useGame = defineStore('game', {
         tests: s.tests.length,
         minutes: s.totals.secs / 60,
         mindTests: s.mindTests.length,
-        kriyas: Object.keys(s.kriyas).length,
+        kriyas: KRIYA_IDS.filter((id) => s.kriyas[id]).length,
         beads: Math.max(0, ...Object.values(s.kriyas).map((k) => k.days)),
         areas: new Set([...Object.keys(s.mind).map(areaOf), ...(s.memory.best ? ['memory'] : [])])
           .size,
@@ -197,7 +198,7 @@ export const useGame = defineStore('game', {
 
     /** Records a finished session and returns everything worth celebrating. */
     finishSession(
-      { kind, day = null, kriya = null, secs, breathSecs = 0, sunRounds = 0 },
+      { kind, day = null, short = false, kriya = null, secs, breathSecs = 0, sunRounds = 0 },
       now = new Date(),
     ) {
       this.today = isoDate(now)
@@ -209,10 +210,19 @@ export const useGame = defineStore('game', {
       let xp = minutes * XP.perMinute
       if (kind === 'day') {
         xp += firstTime
-          ? XP.day + XP.stage * stageOf(day) + (isGuardian(day) ? XP.guardian : 0)
+          ? short
+            ? XP.short
+            : XP.day + XP.stage * stageOf(day) + (isGuardian(day) ? XP.guardian : 0)
           : XP.replay
       }
-      if (firstTime) this.days = { ...this.days, [day]: { date: this.today, secs, mood: null } }
+      if (firstTime)
+        this.days = {
+          ...this.days,
+          [day]: { date: this.today, secs, mood: null, ...(short && { short }) },
+        }
+      // done once more, this time whole
+      else if (kind === 'day' && !short && this.days[day]?.short)
+        this.days = { ...this.days, [day]: { ...this.days[day], short: false } }
 
       const old = this.kriyas[kriya] ?? { days: 0, last: null }
       const lit = Boolean(kriya) && old.last !== this.today

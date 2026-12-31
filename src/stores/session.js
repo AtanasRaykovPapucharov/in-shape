@@ -1,5 +1,13 @@
 import { defineStore } from 'pinia'
-import { buildDay, buildFree, breathStep, exerciseSteps, LEVELS, stageOf } from '@/data/plan'
+import {
+  buildDay,
+  buildFree,
+  buildShort,
+  breathStep,
+  exerciseSteps,
+  LEVELS,
+  stageOf,
+} from '@/data/plan'
 import { EXERCISES } from '@/data/exercises'
 import { buildKriya } from '@/data/kriyas'
 import { useGame } from './game'
@@ -10,16 +18,22 @@ export const useSession = defineStore('session', {
     kind: null, // day | free | breath | exercise | mudra | kriya
     day: null,
     kriya: null,
+    short: false,
     steps: [],
     back: '/',
     result: null,
   }),
   actions: {
-    begin(kind, steps, { day = null, kriya = null, back = '/' } = {}) {
-      this.$patch({ kind, day, kriya, steps, back, result: null })
+    begin(kind, steps, { day = null, kriya = null, short = false, back = '/' } = {}) {
+      this.$patch({ kind, day, kriya, short, steps, back, result: null })
     },
-    startDay(day) {
-      this.begin('day', buildDay(day, useGame().profile), { day, back: `/day/${day}` })
+    startDay(day, short = false) {
+      const build = short ? buildShort : buildDay
+      this.begin('day', build(day, useGame().profile), {
+        short,
+        day,
+        back: `/day/${day}`,
+      })
     },
     free(focus, minutes) {
       const game = useGame()

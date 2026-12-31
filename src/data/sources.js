@@ -8,6 +8,7 @@ export const SOURCES = [
     id: 'kundalini',
     url: 'https://www.nccih.nih.gov/research/research-results/kundalini-yoga-is-helpful-for-adults-with-generalized-anxiety-disorder-but-not-as-effective-as-cognitive-behavioral-therapy',
   },
+  { id: 'tummo', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3612090' },
   { id: 'habit', url: 'https://bps.org.uk/research-digest/how-form-habit' },
   {
     id: 'aasm',

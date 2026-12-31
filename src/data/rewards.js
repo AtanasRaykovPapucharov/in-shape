@@ -4,6 +4,7 @@ export const rankOf = (xp) => RANKS.findLastIndex((min) => xp >= min)
 
 export const XP = {
   day: 100,
+  short: 50,
   stage: 10,
   guardian: 150,
   perMinute: 2,

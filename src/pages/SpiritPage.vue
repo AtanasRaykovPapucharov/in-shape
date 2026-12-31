@@ -82,6 +82,26 @@
       </div>
 
       <section class="section">
+        <router-link to="/kriya/fire" class="ember">
+          <span class="pic"
+            ><HeroFigure :pose="P.meditate" :breath="0.6" :glow="1" fit mat :mat-color="EMBER_MAT"
+          /></span>
+          <span class="words">
+            <strong>{{ $t('kriyas.fire.name') }}</strong>
+            <span>{{ $t('fire.short') }}</span>
+            <span class="num">{{ $t('common.min', { n: fire.minutes }) }}</span>
+            <span
+              v-if="fire.days"
+              class="lit"
+              role="img"
+              :aria-label="$t('kriya.beads', { n: fire.days })"
+              ><i :style="{ width: `${(100 * fire.days) / BEADS}%` }"
+            /></span>
+          </span>
+        </router-link>
+      </section>
+
+      <section class="section">
         <h2 class="big">{{ $t('kriya.title') }}</h2>
         <p>{{ $t('kriya.intro') }}</p>
         <div class="rail kriyas">
@@ -129,7 +149,7 @@ import HeroFigure from '@/components/HeroFigure.vue'
 import { useGame } from '@/stores/game'
 import { useSession } from '@/stores/session'
 import { BREATHS } from '@/data/exercises'
-import { BEADS, KRIYA_IDS, KRIYA_POSE, buildKriya } from '@/data/kriyas'
+import { BEADS, EMBER_MAT, KRIYA_IDS, KRIYA_POSE, buildKriya } from '@/data/kriyas'
 import { FIRST_DAY, breathStep, safeBreath, stageOf, totalSecs } from '@/data/plan'
 import { breathAt, keyPose } from '@/figure/animate'
 import P from '@/figure/poses'
@@ -162,14 +182,13 @@ const step = computed(() => breathStep(id.value, 60, stageOf(game.current)))
 const phases = computed(() => step.value.phases)
 const risky = computed(() => safeBreath(id.value, game.profile.conditions) !== id.value)
 
-const kriyas = computed(() =>
-  KRIYA_IDS.map((k) => ({
-    id: k,
-    pose: P[KRIYA_POSE[k]],
-    minutes: Math.round(totalSecs(buildKriya(k, { conditions: game.profile.conditions })) / 60),
-    days: Math.min(BEADS, game.kriyas[k]?.days ?? 0),
-  })),
-)
+const setOf = (k) => ({
+  id: k,
+  minutes: Math.round(totalSecs(buildKriya(k, { conditions: game.profile.conditions })) / 60),
+  days: Math.min(BEADS, game.kriyas[k]?.days ?? 0),
+})
+const kriyas = computed(() => KRIYA_IDS.map((k) => ({ ...setOf(k), pose: P[KRIYA_POSE[k]] })))
+const fire = computed(() => setOf('fire'))
 
 function start() {
   unlockAudio()
@@ -243,6 +262,36 @@ function start() {
     overflow: hidden;
     border-radius: 14px;
     background: var(--tile);
+  }
+}
+.ember {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--ember);
+  color: #fff;
+  text-decoration: none;
+  line-height: 1.35;
+  .pic {
+    height: 230px;
+  }
+  .words {
+    display: grid;
+    gap: 8px;
+    padding: 18px 18px 18px 4px;
+  }
+  strong {
+    font-family: var(--display);
+    font-size: 34px;
+    line-height: 1;
+  }
+  .lit {
+    background: rgb(255 255 255 / 0.2);
+    i {
+      background: #ff9a4d;
+    }
   }
 }
 .kriyas {

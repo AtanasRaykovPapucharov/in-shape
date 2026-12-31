@@ -269,6 +269,46 @@ export function buildDay(day, { level = 'normal', conditions = [], goals = [] } 
   })
 }
 
+/** What the short day aims for, with the time to change position. */
+const SHORT = 300
+/** Few things, without hurry. */
+const FEW = 4
+/**
+ * The same day for when there is no strength for it: a calm breath, the heart of the day and a rest, in
+ * about five minutes. What is new today comes first, then the main thing, then the goals.
+ */
+export function buildShort(day, { level = 'normal', conditions = [], goals = [] } = {}) {
+  const items = safeItems(day, conditions)
+  const first = items.find((it) => it.breath && !BREATHS[it.breath].max) ?? { breath: 'belly' }
+  const opening = (secs) => [breathStep(first.breath, secs)]
+  const closing = exerciseSteps('savasana', { secs: 60 })
+  const wanted = (it) =>
+    goals.some((g) => GOAL_PLAN[g].cats.includes(catOf(it)) || GOAL_PLAN[g].ids?.includes(it.id))
+  const worth = (it) =>
+    4 * (FIRST_DAY[it.id] === day) +
+    2 * (catOf(it) === PLAN[day - 1].type || EXERCISES[it.id].cat === 'warm') +
+    wanted(it)
+  const middle = items
+    .map((it, at) => ({ it, at }))
+    .filter(({ it }) => it.id && it.id !== 'savasana')
+    .map((x) => ({
+      ...x,
+      steps: exerciseSteps(x.it.id, { factor: Math.min(1, LEVELS[level] ?? 1), rounds: 1 }),
+    }))
+  let left = SHORT - totalSecs([...opening(45), ...closing])
+  const picked = []
+  for (const x of [...middle].sort((a, b) => worth(b.it) - worth(a.it) || a.at - b.at)) {
+    const cost = x.steps.reduce((a, s) => a + s.secs + PREP, 0)
+    if (picked.length === FEW || cost > left + 15) continue
+    left -= cost
+    picked.push(x)
+  }
+  picked.sort((a, b) => a.at - b.at)
+  // few exercises left after the health flags: the breath takes their time
+  const calm = 45 + Math.max(0, Math.min(120, left - 10))
+  return [...opening(calm), ...picked.flatMap((x) => x.steps), ...closing]
+}
+
 /** Free practice: a balanced session of about `minutes` from unlocked exercises. */
 export function buildFree({
   focus,

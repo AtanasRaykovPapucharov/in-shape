@@ -103,6 +103,12 @@ export default {
       text: 'Butterfly, a bow, long exhales and silence. No fast breathing.',
       from: '“Set for the Nervous System” and “Quick Aura Fixers”',
     },
+    fire: {
+      name: 'Inner Fire',
+      when: 'Morning or a cool day',
+      text: 'You sit, breathe slowly and imagine a small flame below the navel. First a spark, then a flame, and in the end a warmth that reaches your fingers.',
+      from: 'tummo',
+    },
   },
   scrolls: [
     {
@@ -556,6 +562,8 @@ export default {
     bp: '2019 meta-analysis: slow breathing and blood pressure.',
     slow: 'Meta-analysis in Mindfulness: breathing at about 6 breaths a minute.',
     who: 'WHO: physical activity recommendations.',
+    tummo:
+      'Kozhevnikov et al., PLOS ONE (2013): tummo, forceful breathing, imagery and body temperature.',
     habit: 'British Psychological Society on Lally’s study: how a habit forms.',
     aasm: 'AASM: healthy sleep habits.',
     cdc: 'CDC: how much sleep you need by age.',

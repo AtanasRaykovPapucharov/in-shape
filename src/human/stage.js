@@ -8,6 +8,7 @@ import { still } from './still'
 import { alive, between, inert, stateOf } from './travel'
 import { makeStudio } from './studio'
 import { makePerson } from './person'
+import { makeEmber } from './ember'
 
 /**
  * One renderer for the whole app. Every picture on a page is an ordinary 2D canvas (a view)
@@ -264,7 +265,7 @@ const KINDS = {
             }, noop)
           }
         }
-        const { pose, breath = 0 } = v.opts.source(t)
+        const { pose, breath = 0, glow = 0 } = v.opts.source(t)
         const s = poseOf(pose, person)
         const view = s.view ?? s.to
         const shut = EYES_SHUT.test(s.to.id) ? 1 : 0
@@ -295,7 +296,12 @@ const KINDS = {
         // the lids follow eyes that look down
         const lid = v.live ? Math.max(v.shut, blink(t), -eyes[1] * 2) : v.shut
         person.look({ ...v.face, lid: Math.min(1, lid) })
-        show(person.group, bed)
+        // the inner fire comes and goes slowly, and the studio gets darker around it
+        v.glow = v.live && v.glow != null ? v.glow + (glow - v.glow) * (1 - Math.exp(-dt)) : glow
+        const ember = v.glow > 0.01 ? extra('ember', makeEmber) : null
+        ember?.burn(body, person.rest, v.glow, v.live ? breath : 1, v.live ? t : 0)
+        studio.dim(Math.min(1, v.glow * 2.5))
+        show(person.group, bed, ember?.group)
         const floor = v.opts.mat !== false && !bed
         // for wide poses the mat lies across; it is changed out of sight, not turned under the feet
         const across = ACROSS.test(s.to.id)
@@ -448,6 +454,7 @@ function paint(v, now) {
   const t = Math.max(0, now - v.start) / 1000
   const dt = Math.min(0.1, (now - (v.before || now)) / 1000)
   v.before = now
+  studio.dim(0)
   const { points, angle } = v.kind.draw(t, dt)
   // seen from: the best side, a slow sway, and wherever the visitor has turned it
   const ease = v.angle ? 1 - Math.exp(-dt * 3.2) : 1

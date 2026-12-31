@@ -154,6 +154,12 @@ export function makeStudio() {
     canvas,
     renderer,
     scene,
+    /** 0: the bright studio, 1: evening, so that a small light can be seen. */
+    dim(k) {
+      scene.environmentIntensity = 0.8 - 0.5 * k
+      key.intensity = 2.3 - 1.5 * k
+      rim.intensity = 1.1 - 0.3 * k
+    },
     camera,
     mat,
     ground,

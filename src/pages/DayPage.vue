@@ -22,6 +22,28 @@
       </section>
 
       <div class="wrap">
+        <div v-if="mayShort" class="size" role="radiogroup" :aria-label="$t('kriya.length')">
+          <button
+            v-for="o in sizes"
+            :key="o.short"
+            type="button"
+            class="option"
+            role="radio"
+            :aria-checked="short === o.short"
+            @click="short = o.short"
+          >
+            <span
+              >{{ $t(o.short ? 'day.short' : 'day.whole') }}<br /><strong class="num">{{
+                $t('common.min', { n: o.minutes })
+              }}</strong></span
+            >
+          </button>
+        </div>
+        <p v-if="short" class="sub note after">{{ $t('day.shortText') }}</p>
+        <p v-if="done && game.days[day].short" class="sub note after">{{ $t('day.wasShort') }}</p>
+        <p v-if="foe && !done && can" class="sub note after">
+          {{ $t('day.foeShort') }} <router-link to="/spirit">{{ $t('day.toSpirit') }}</router-link>
+        </p>
         <h2>{{ $t('day.contents') }}</h2>
         <p v-if="aims.length" class="sub note">
           {{
@@ -83,7 +105,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import TopBar from '@/components/TopBar.vue'
@@ -95,7 +117,16 @@ import { useSettings } from '@/stores/settings'
 import { useSession } from '@/stores/session'
 import { useSkin } from '@/composables/useSkin'
 import { useLabels } from '@/composables/useLabels'
-import { DAYS, GOALS, PLAN, buildDay, isGuardian, stageOf, totalSecs } from '@/data/plan'
+import {
+  DAYS,
+  GOALS,
+  PLAN,
+  buildDay,
+  buildShort,
+  isGuardian,
+  stageOf,
+  totalSecs,
+} from '@/data/plan'
 import { FOES, scrollFor, unlocksAt } from '@/data/rewards'
 import { breathPose, keyPose } from '@/figure/animate'
 import { unlockAudio } from '@/audio/engine'
@@ -118,8 +149,22 @@ const scene = computed(() => skin.value.scene[stage.value - 1])
 const foe = computed(() => (isGuardian(day.value) ? FOES[stage.value - 1] : null))
 const done = computed(() => Boolean(game.days[day.value]))
 const can = computed(() => game.canStart(day.value, settings.freePace))
-const steps = computed(() => buildDay(day.value, game.profile))
-const minutes = computed(() => Math.round(totalSecs(steps.value) / 60))
+const whole = computed(() => buildDay(day.value, game.profile))
+const brief = computed(() => buildShort(day.value, game.profile))
+const minutesOf = (list) => Math.round(totalSecs(list) / 60)
+/** For a hard day: offered when it really saves time, but never instead of a trial. */
+const mayShort = computed(
+  () =>
+    can.value && !done.value && !foe.value && minutesOf(whole.value) - minutesOf(brief.value) >= 2,
+)
+const wish = ref(false)
+const short = computed({ get: () => wish.value && mayShort.value, set: (v) => (wish.value = v) })
+const sizes = computed(() => [
+  { short: false, minutes: minutesOf(whole.value) },
+  { short: true, minutes: minutesOf(brief.value) },
+])
+const steps = computed(() => (short.value ? brief.value : whole.value))
+const minutes = computed(() => minutesOf(steps.value))
 const tip = computed(() => scrollFor(day.value))
 const opens = computed(() => unlocksAt(day.value).map(unlockName))
 
@@ -133,7 +178,7 @@ const mainId = computed(() => {
 })
 const swapped = computed(() => {
   const usual = new Set(buildDay(day.value, { ...game.profile, conditions: [] }).map((s) => s.id))
-  const mine = new Set(steps.value.map((s) => s.id))
+  const mine = new Set(whole.value.map((s) => s.id))
   return usual.size !== mine.size || [...mine].some((id) => !usual.has(id))
 })
 
@@ -166,7 +211,7 @@ const groups = computed(() => {
 
 function start() {
   unlockAudio()
-  session.startDay(day.value)
+  session.startDay(day.value, short.value)
   router.push('/train')
 }
 </script>
@@ -218,6 +263,24 @@ function start() {
 }
 .note {
   margin-top: 6px;
+}
+.after {
+  margin-bottom: 22px;
+}
+.size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 26px;
+  .option {
+    justify-content: center;
+    padding: 10px 6px;
+    text-align: center;
+    line-height: 1.25;
+  }
+  & + .after {
+    margin-top: -14px;
+  }
 }
 .list {
   list-style: none;

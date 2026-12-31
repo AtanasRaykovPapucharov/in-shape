@@ -3,6 +3,8 @@ html {
   scroll-padding-block: 76px 76px;
 }
 body {
+  /* the dark room of „Inner fire“ */
+  --ember: radial-gradient(ellipse 80% 70% at 50% 58%, #6b3326, #2c1a24 62%, #17111c);
   --good: #1d7a5c;
   --q-primary: var(--accent);
   --display:

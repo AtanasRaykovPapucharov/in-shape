@@ -20,6 +20,8 @@ import { useLook3d } from '@/composables/use3d'
 const props = defineProps({
   pose: { type: Object, default: null },
   breath: { type: Number, default: 0.3 },
+  /** The little fire below the navel, 0..1. */
+  glow: { type: Number, default: 0 },
   time: { type: Number, default: 0.6 },
   fit: { type: Boolean, default: false },
   label: { type: String, default: '' },
@@ -47,8 +49,8 @@ const shape = computed(() => (props.play ? props.play(0).pose : props.pose))
 const source = (t) => {
   if (props.play) return props.play(t)
   if (props.alive && !props.driven)
-    return { pose: props.pose, breath: 0.5 + 0.45 * Math.sin(t * 1.3) }
-  return { pose: props.pose, breath: props.breath }
+    return { pose: props.pose, breath: 0.5 + 0.45 * Math.sin(t * 1.3), glow: props.glow }
+  return { pose: props.pose, breath: props.breath, glow: props.glow }
 }
 // a still picture is drawn again when its pose changes, a live one reads it by itself
 const still = computed(() => (props.alive || props.play ? '' : (props.pose?.id ?? '')))

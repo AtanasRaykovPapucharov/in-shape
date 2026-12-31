@@ -1,13 +1,21 @@
 <template>
   <q-page>
-    <TopBar :title="$t('kriya.one')" @back="back" />
+    <TopBar :title="word('one')" @back="back" />
     <template v-if="known">
       <section
         ref="stage"
         class="show studio"
+        :class="{ fire }"
         :style="{ '--wall': scene.disc, '--dusk': scene.bg }"
       >
-        <HeroFigure :pose="still" :play="play" mat turn :mat-color="scene.bg" :label="nameOf(at)" />
+        <HeroFigure
+          :pose="still"
+          :play="play"
+          mat
+          turn
+          :mat-color="fire ? EMBER_MAT : scene.bg"
+          :label="nameOf(at)"
+        />
       </section>
       <div class="wrap">
         <h1>{{ $t(`kriyas.${id}.name`) }}</h1>
@@ -18,13 +26,13 @@
           <h2>{{ $t('kriya.order') }}</h2>
           <p v-if="swapped" class="sub">{{ $t('day.swapped') }}</p>
           <ol class="order">
-            <li v-for="(s, i) in rows" :key="s.id" :class="{ now: i === at }">
+            <li v-for="(s, i) in rows" :key="i" :class="{ now: i === at }">
               <button type="button" :aria-pressed="i === at" @click="pick(i)">
                 <strong>{{ nameOf(i) }}</strong>
                 <span class="num">{{ time(s) }}</span>
               </button>
               <router-link
-                v-if="s.type !== 'breath'"
+                v-if="s.type !== 'breath' && !s.part"
                 :to="`/exercises/${s.id}`"
                 :aria-label="$t('kriya.see', { what: nameOf(i) })"
                 ><q-icon :name="iInfo" size="24px"
@@ -57,7 +65,7 @@
         <section class="section beads">
           <h2>{{ $t('kriya.mala') }}</h2>
           <MalaBeads :days="days" />
-          <p>{{ $t(days >= BEADS ? 'kriya.malaDone' : 'kriya.malaText') }}</p>
+          <p>{{ word(days >= BEADS ? 'malaDone' : 'malaText') }}</p>
           <p v-if="today" class="lit">
             <q-icon :name="iCheck" size="22px" />{{ $t('kriya.today') }}
           </p>
@@ -65,12 +73,14 @@
 
         <section class="section care">
           <h2><q-icon :name="iCare" size="26px" /> {{ $t('dojo.care') }}</h2>
-          <p>{{ $t('kriya.care') }}</p>
-          <p class="sub">{{ $t('kriya.from', { what: $t(`kriyas.${id}.from`) }) }}</p>
+          <p>{{ word('care') }}</p>
+          <p class="sub">
+            {{ fire ? $t('fire.from') : $t('kriya.from', { what: $t(`kriyas.${id}.from`) }) }}
+          </p>
         </section>
       </div>
       <footer class="cta">
-        <q-btn no-caps unelevated class="btn" :label="$t('kriya.start')" @click="start" />
+        <q-btn no-caps unelevated class="btn" :label="word('start')" @click="start" />
       </footer>
     </template>
     <div v-else class="wrap stack">
@@ -92,7 +102,8 @@ import { useSession } from '@/stores/session'
 import { useSkin } from '@/composables/useSkin'
 import { reducedMotion } from '@/composables/useClock'
 import { useLabels } from '@/composables/useLabels'
-import { BEADS, KRIYAS, LENGTHS, buildKriya } from '@/data/kriyas'
+import { useI18n } from 'vue-i18n'
+import { BEADS, EMBER_MAT, LENGTHS, SETS, buildKriya } from '@/data/kriyas'
 import { totalSecs } from '@/data/plan'
 import { breathPose, keyPose, poseAt, previewAt, travel, travelSecs } from '@/figure/animate'
 import { unlockAudio } from '@/audio/engine'
@@ -106,7 +117,11 @@ const { skin } = useSkin()
 const { stepName } = useLabels()
 
 const id = String(route.params.id)
-const known = Object.hasOwn(KRIYAS, id)
+const known = Object.hasOwn(SETS, id)
+const fire = id === 'fire'
+const { t } = useI18n()
+/** The inner fire is not a kriya, so it speaks of itself in its own words. */
+const word = (k) => t(`${fire ? 'fire' : 'kriya'}.${k}`)
 const scene = computed(() => skin.value.scene[3])
 const conditions = game.profile.conditions
 const back = () => goBack(router, '/spirit')
@@ -127,7 +142,7 @@ const lengths = Object.keys(LENGTHS).map((l) => ({
   id: l,
   minutes: Math.round(totalSecs(build(l)) / 60),
 }))
-const swapped = known && KRIYAS[id].some((k) => k.id && !steps.value.some((s) => s.id === k.id))
+const swapped = known && SETS[id].some((k) => k.id && !steps.value.some((s) => s.id === k.id))
 const nameOf = (i) => stepName(rows.value[i])
 const time = (s) => `${Math.floor(s.secs / 60)}:${String(s.secs % 60).padStart(2, '0')}`
 
@@ -141,14 +156,16 @@ const stage = ref(null)
 let stay = false
 const keyOf = (s) => (s.type === 'breath' ? breathPose(s.id) : keyPose(s.id))
 const still = computed(() => (known ? keyOf(rows.value[at.value]) : null))
-const show = (s, secs) =>
-  s.type === 'breath'
+const show = (s, secs) => ({
+  glow: s.glow ?? 0,
+  ...(s.type === 'breath'
     ? poseAt(s, secs)
-    : { pose: previewAt(s.id, secs), breath: 0.5 + 0.5 * Math.sin(secs) }
+    : { pose: previewAt(s.id, secs), breath: 0.5 + 0.5 * Math.sin(secs) }),
+})
 const run = { row: -1, since: 0, from: null, way: 0, last: null }
 function play(now) {
-  if (reducedMotion() || !now) return { pose: still.value, breath: 0.4 }
   const s = rows.value[at.value]
+  if (reducedMotion() || !now) return { pose: still.value, breath: 0.4, glow: s.glow ?? 0 }
   const first = show(s, 0).pose
   if (run.row !== at.value) {
     Object.assign(run, { row: at.value, since: now, from: run.last })
@@ -157,7 +174,7 @@ function play(now) {
   const secs = Math.max(0, now - run.since)
   const out =
     secs < run.way
-      ? { pose: travel(run.from, first, secs, run.way), breath: 0.4 }
+      ? { pose: travel(run.from, first, secs, run.way), breath: 0.4, glow: s.glow ?? 0 }
       : show(s, secs - run.way)
   run.last = out.pose
   if (!stay && secs > run.way + REST) at.value = (at.value + 1) % rows.value.length
@@ -181,6 +198,9 @@ function start() {
   position: relative;
   height: min(50svh, 500px);
   overflow: hidden;
+}
+.fire {
+  background: var(--ember);
 }
 .text {
   margin-top: 14px;

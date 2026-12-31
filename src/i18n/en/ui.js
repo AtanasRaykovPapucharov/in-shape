@@ -75,6 +75,13 @@ export default {
   },
   day: {
     contents: 'What awaits you',
+    whole: 'Whole',
+    short: 'For a hard day',
+    shortText: 'The heart of the day. It counts and your streak goes on, with a little less XP.',
+    wasShort: 'You did this day the short way. Do it whole when you have the strength.',
+    foeShort:
+      'A trial has no short version. If today is not the day, a few minutes of breathing keep your streak and the trial will wait.',
+    toSpirit: 'To Spirit',
     aims: 'The plan leans towards: {what}.',
     aimsAll: 'A balanced plan with a little of everything.',
     aimsChange: 'Change goals',
@@ -130,6 +137,7 @@ export default {
     titleFree: 'Training complete',
     titleBreath: 'Your breath is calm',
     summit: 'You climbed Musala',
+    short: 'You showed up on a hard day. That is the habit.',
     climbed: 'You climbed {n} m. You are at {alt} m now.',
     mood: 'How do you feel?',
     moods: { 1: 'Drained', 2: 'Tired', 3: 'Good', 4: 'Strong', 5: 'Flying' },
@@ -195,6 +203,40 @@ export default {
     tooShort: 'Do at least half of the kriya to light the bead.',
     care: 'Breathe through your nose and never force a breath hold. If you feel dizzy, stop and breathe calmly. Never do it in water or while driving.',
     from: 'After {what}. Shortened and softened for this app.',
+  },
+  fire: {
+    one: 'Practice',
+    short:
+      'Slow breath and a small flame below the navel. After an idea from the Tibetan practice of tummo.',
+    malaText: 'Every day with the fire lights one bead. A missed day puts nothing out.',
+    malaDone: 'All 40 beads are lit. The fire is yours now.',
+    start: 'Light the fire',
+    finish: 'The fire burns quietly',
+    tooShort: 'Do at least half of the practice to light the bead.',
+    care: 'Breathe through your nose and do not hold your breath. If you feel dizzy, stop and breathe calmly. Do not count on it to keep you warm in the cold, and never do it in water or while driving.',
+    from: 'Inspired by tummo. The forceful breathing and breath holds of the original are left out; they are only learned with a teacher.',
+    parts: {
+      settle: {
+        name: 'Warm palms',
+        text: 'One palm on your chest, the other on your belly. Feel their warmth through the cloth.',
+      },
+      spark: {
+        name: 'Spark',
+        text: 'Imagine a bright point below your navel. Every inhale fans it.',
+      },
+      flame: {
+        name: 'Flame',
+        text: 'The point becomes a thin flame. It rises as you inhale and burns quietly as you exhale.',
+      },
+      warmth: {
+        name: 'Warmth',
+        text: 'With every exhale the warmth spreads: chest, shoulders, palms, feet.',
+      },
+      embers: {
+        name: 'Embers',
+        text: 'Lie down. The flame draws in and only embers stay. There is nothing to do.',
+      },
+    },
   },
   breath: {
     title: 'Breath',
@@ -473,6 +515,9 @@ export default {
     kriyas: 'About the kriyas',
     kriyasText:
       'The seven kriyas follow the order and idea of sets from a Kundalini yoga archive. The times are shorter, and the strong locks and long breath holds are left out. The descriptions are our own and do not repeat the healing claims of the originals. Chakras, aura and energy belong to the tradition and are not proven. In a study of 226 people with an anxiety disorder, Kundalini yoga helped more than stress education but less than cognitive behavioural therapy.',
+    fire: 'About Inner Fire',
+    fireText:
+      'The image of the flame comes from tummo, a Tibetan practice with forceful breathing and breath holds. In a 2013 study experienced practitioners raised their body temperature with the forceful breathing, and the image helped them keep it up. The app leaves the forceful breathing out, so do not expect the same. This is a calm meditation with slow breath.',
     credits: 'Music, pictures and typeface',
     creditsText:
       'The music, games, mountain and movements of the figures were made for this app. The people and hands are built from the free MakeHuman models (CC0). The star figures in Body, Spirit, Mind and Sleep are drawn live. The moon in the sphere is a free photo from Unsplash. The shapes of the mudras, the sunrise, nebula, tree and geometry come from the selfpi project. The meanings of the mudras follow Akademi and Cyber Kerala; when to hold them is our own idea. The typeface is Sofia Sans, OFL licence.',

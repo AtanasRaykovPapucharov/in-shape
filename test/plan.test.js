@@ -10,6 +10,7 @@ import {
   breathStep,
   buildDay,
   buildFree,
+  buildShort,
   isGuardian,
   safeExercise,
   totalSecs,
@@ -94,6 +95,29 @@ describe('40-day plan', () => {
               `day ${d} ${s.id}`,
             ).toEqual([])
           }
+  })
+  it('has a short version of every day: about five minutes, safe, with what is new', () => {
+    for (let d = 1; d <= DAYS; d++) {
+      const whole = new Set(buildDay(d).map((s) => s.id))
+      for (const level of ['gentle', 'normal', 'strong'])
+        for (const conditions of combos) {
+          const steps = buildShort(d, { level, conditions, goals: ['back'] })
+          const min = totalSecs(steps) / 60
+          const what = `day ${d} ${level} ${conditions}`
+          expect(min, what).toBeLessThan(5.5)
+          expect(min, what).toBeGreaterThan(conditions.length > 1 ? 1.9 : 3)
+          expect(steps[0].type, what).toBe('breath')
+          expect(steps.at(-1).id, what).toBe('savasana')
+          for (const s of steps) {
+            const avoid = (s.type === 'breath' ? BREATHS : EXERCISES)[s.id].avoid ?? []
+            expect(avoid.filter((x) => conditions.includes(x))).toEqual([])
+          }
+        }
+      const steps = buildShort(d)
+      for (const s of steps.slice(1)) expect(whole, `day ${d}`).toContain(s.id)
+      const fresh = PLAN[d - 1].items.filter((i) => i.id && FIRST_DAY[i.id] === d)
+      if (fresh.length) expect(fresh.some((i) => steps.some((s) => s.id === i.id))).toBe(true)
+    }
   })
   it('gives each goal something of its own on most days', () => {
     for (const g of GOALS) {
