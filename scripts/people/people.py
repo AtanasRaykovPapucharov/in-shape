@@ -57,6 +57,13 @@ def blur(v, w, idx, it):
     for _ in range(it): a = a / 2 + G @ a / deg / 2
     return a[w]
 
+def away(b, f):
+    """how far every point lies from the line where `f` is zero, negative where `f` is"""
+    from scipy.spatial import cKDTree
+    e = np.concatenate([b['idx'][:, [0, 1]], b['idx'][:, [1, 2]], b['idx'][:, [2, 0]]]); e = e[(f[e[:, 0]] > 0) != (f[e[:, 1]] > 0)]
+    t = (f[e[:, 0]] / (f[e[:, 0]] - f[e[:, 1]]))[:, None]; line = b['pos'][e[:, 0]] * (1 - t) + b['pos'][e[:, 1]] * t
+    return cKDTree(line).query(b['pos'])[0] * np.sign(f)
+
 def drape(b, d, off, loose, it, reach=.03, soft=26):
     """a cloth layer: the skin moved outwards and pulled tight over hollows"""
     near = d > -reach
@@ -72,9 +79,9 @@ def drape(b, d, off, loose, it, reach=.03, soft=26):
     for side in (-1, 1):
         c = (p0[:, 0] * side > .03) & (p0[:, 0] * side < .15) & (p0[:, 1] > .68 * H_) & (p0[:, 1] < .78 * H_) & (dd > 0)
         if not c.any(): continue
-        tip = p0[np.where(c)[0][np.argmax(p0[c, 2])]]; r = np.linalg.norm(p0 - tip, axis=1); f = (r < .027)[:, None]
+        tip = p0[np.where(c)[0][np.argmax(p0[c, 2])]]; r = np.linalg.norm(p0 - tip, axis=1); f = (r < .017)[:, None]
         # flat over the nipple, then rounded again
-        for _ in range(700): s = np.where(f, lap(s), s)
+        for _ in range(60): s = np.where(f, lap(s), s)
         g = (r < .055)[:, None]
         for _ in range(60): s = np.where(g, s * .4 + lap(s) * .6, s); s = np.where(g, s * 1.62 - lap(s) * .62, s)
         bust = np.maximum(bust, ss(.075, .05, r) * ss(.0, .02, dd))
@@ -87,6 +94,10 @@ def drape(b, d, off, loose, it, reach=.03, soft=26):
     for _ in range(it):
         t = p0 + n0 * h[:, None]; t = ((lap(t) - p0) * n0).sum(1); h = np.where(nn, np.maximum(h * .4 + t * .6, low - o * .25), h)
     return (p0 + n0 * h[:, None])[w]
+
+def hug(b, q, d, off=.003):
+    """an edge lies on the skin, however far the cloth hangs from it elsewhere"""
+    k = ss(.012, .05, d)[:, None]; return (b['pos'] + b['nor'] * off) * (1 - k) + q * k
 
 def soften(n, w, idx, it):
     e = np.concatenate([idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [2, 0]]]); e = w[e]; m = w.max() + 1
@@ -132,6 +143,7 @@ FACE = {
 FACES = ('lid', *FACE)
 JOINTS = (('UpLeg', .17, 22, (0, -.02, 0)), ('Leg', .11, 12, (0, 0, 0)), ('Arm', .11, 14, (0, 0, 0)), ('ForeArm', .075, 10, (0, 0, 0)), ('Foot', .06, 6, (0, 0, 0)))
 SMILE = {'mouth-corner-puller': .62, 'mouth-elevation': .12, 'mouth-retraction': .1, 'eyebrows-left-up': .45, 'eyebrows-right-up': .45, 'eyebrows-left-inner-up': .3, 'eyebrows-right-inner-up': .3, 'eye-left-opened-up': .12, 'eye-right-opened-up': .12}
+HOLE = .2
 def build(who):
     P = shape(**LOOKS[who])
     for n, w in SMILE.items(): add(P, 'expr/' + n, w)
@@ -162,6 +174,15 @@ def build(who):
     far_ = np.minimum(*[np.linalg.norm(b['pos'] - (J[s_ + 'Arm'] - A(0, .03, 0) * T), axis=1) for s_ in ('Left', 'Right')]) / T; m_ = ss(.175, .11, far_)[:, None]
     many = lambda a, it: np.concatenate([blur(np.pad(a[:, k:k + 3], ((0, 0), (0, 3 - a[:, k:k + 3].shape[1]))), b['weld'], b['idx'], it) for k in range(0, a.shape[1], 3)], 1)[:, :a.shape[1]]
     W = W * (1 - m_) + many(W, 30) * m_; W /= W.sum(1, keepdims=True); b['W'] = W; b['cor'] = centres(b, W, heads); b['cor'] = b['cor'] * (1 - m_) + blur(b['cor'], b['weld'], b['idx'], 40) * m_
+    # the turning points change softly up to the neck, so that no edge there gets teeth
+    m_ = ss(.25, .18, far_)[:, None]; W = W * (1 - m_) + many(W, 14) * m_; W /= W.sum(1, keepdims=True); b['W'] = W; b['cor'] = b['cor'] * (1 - m_) + blur(b['cor'], b['weld'], b['idx'], 70) * m_
+    if who == 'her':  # a raised arm lifts the skin above the breast, it does not press it flat
+        q_ = b['pos']; bu_ = np.zeros(len(q_))
+        for s_ in (-1, 1):
+            c_ = (q_[:, 0] * s_ > .03 * T) & (q_[:, 0] * s_ < .15 * T) & (q_[:, 1] > .68 * 1.6 * T) & (q_[:, 1] < .78 * 1.6 * T); tip_ = q_[np.where(c_)[0][np.argmax(q_[c_, 2])]]
+            bu_ = np.maximum(bu_, ss(.095 * T, .05 * T, np.linalg.norm(q_ - tip_, axis=1)))
+        off_ = [i for i in ARM] + [BI['LeftShoulder'], BI['RightShoulder']] + [len(M['bones']) + i for i, t in enumerate(twist) if 'Arm' in t['name']]
+        off_ = sorted(set(off_)); m_ = W[:, off_] * bu_[:, None]; W[:, off_] -= m_; W[:, BI['Spine2']] += m_.sum(1); b['W'] = W; b['cor'] = centres(b, W, heads) * bu_[:, None] + b['cor'] * (1 - bu_[:, None])
     skinb = b; b0 = b; b = rounder(b0, .0, KEYS); flat_ = rounder(b0, .0, KEYS, 0)['pos']; q_ = b['pos']; H = q_[:, 1].max(); k_ = (ss(.62, .67, q_[:, 1] / H) * ss(.82, .78, q_[:, 1] / H) * ss(.0, .03, q_[:, 2]))[:, None]; b['pos'] = q_ * (1 - k_) + flat_ * k_
     b['nor'] = normals(b['pos'], b['idx'], b['weld']); print(who, 'fine', len(b['pos']), len(b['idx'])); b['who'] = who; arm = b['W'][:, [i for i in ARM if i < len(M['bones'])]].sum(1) + b['W'][:, [len(M['bones']) + i for i, t in enumerate(twist) if 'Arm' in t['name']]].sum(1)
     B = {x['name'][10:]: x['head'] for x in bones(P)}; x, y, z = b['pos'].T; ax = abs(x); H = y.max()
@@ -177,20 +198,25 @@ def build(who):
     hem = hipY + (.112 if who == 'her' else .1) * u
     if who == 'her':
         plus = lambda t, k: k * np.logaddexp(0, t / k)   # a bend instead of a corner
-        yc = B['Neck'][1] + .02 * u; deep = yc - (shY + (-.04 + .055 * ss(.25, .75, back)) * u); rx = .07 * u
+        yc = B['Neck'][1] + .02 * u; deep = yc - (shY + (-.04 + .055 * ss(.25, .75, back)) * u); rx = .056 * u
         neck = (((ax / rx) ** 2.4 + (np.maximum(yc - y, 0) / deep) ** 2.4) ** (1 / 2.4) - 1) * rx
         neck = np.minimum(neck, B['Neck'][1] - y + np.maximum(ax - .06 * u, 0))
-        hole = shX - .034 * u - ax + .9 * plus(shY - .065 * u - y, .014 * u)
-        top = np.minimum(y - hem, smin(neck, hole, .012 * u))
+        # the armhole follows the skin that the arm takes along: whatever the arm does, its edge stays on the trunk
+        pull = blur(np.stack([arm] * 3, 1), b['weld'], b['idx'], 110)[:, 0]
+        hole = (HOLE - pull) * .13 * u
+        hole = -smin(-hole, ax - .1 * u, .02 * u)   # and the strap, close to the neck
+        top = away(b, np.minimum(y - hem, smin(neck, hole, .012 * u)))
         
-        T = drape(b, top, .0045, (.007 * ss(shY - .1, hipY, y)), 90, .1, 200)
-        bottom = np.minimum.reduce([waist - y, y - ankY - .05 * H, legs * .2, .045 - top]); L = drape(b, bottom, .0036, 0 * y, 30, .1)
+        T = drape(b, top, .0045, (.007 * ss(shY - .1, hipY, y)), 90, .1, 200); T = hug(b, T, top)
+        bottom = np.minimum.reduce([waist - y, y - ankY - .05 * H, legs * .2, .045 - top]); L = hug(b, drape(b, bottom, .0036, 0 * y, 30, .1), bottom, .0025)
     else:
-        neck = B['Neck'][1] + (-.045 + .055 * back) * u - y
+        yc = B['Neck'][1] + .03 * u; deep = yc - (B['Neck'][1] + (-.085 + .068 * ss(.25, .75, back)) * u); rx = .078 * u   # a round collar
+        neck = (((ax / rx) ** 2.4 + (np.maximum(yc - y, 0) / deep) ** 2.4) ** (1 / 2.4) - 1) * rx
+        neck = np.minimum(neck, B['Neck'][1] - y + np.maximum(ax - .06 * u, 0))
         top = np.minimum.reduce([y - hem, neck, np.where(arm > .02, .125 * H - along, .3)])
-        top = np.where((arm > .5) & (along > .2 * H), -.1, top)
+        top = away(b, np.where((arm > .5) & (along > .2 * H), -.1, top))
         
-        T = drape(b, top, .006, (.012 * ss(shY - .12, hipY, y)) * (arm < .3) + .010 * ss(0, .1 * H, along) * (arm > .3), 110, .1)
+        T = drape(b, top, .006, (.012 * ss(shY - .12, hipY, y)) * (arm < .3) + .010 * ss(0, .1 * H, along) * (arm > .3), 110, .1); T = hug(b, T, np.where(arm > .3, 1, np.where(y > shY, top, 1)), .0065)
         bottom = np.minimum.reduce([waist - y, y - kneeY - .045 * H, legs * .2, .045 - top]); L = drape(b, bottom, .0045, .014 * ss(hipY, kneeY, y), 80, .1)
     parts = {}
     # cloth lies over the grooves between the muscles
@@ -207,6 +233,8 @@ def build(who):
     seen_ = np.unique(b['idx'][keep])
     for n_, q_, d_ in (('top', T, top), ('bottom', L, bottom)):
         i_ = seen_[d_[:nb][seen_] > .008]; gap = ((q_[:nb][i_] - b['pos'][i_]) * b['nor'][i_]).sum(1); print(who, n_, 'cloth above skin, mm:', (gap.min() * 1000).round(1), 'points under 1 mm:', int((gap < .001).sum()), 'of', len(i_))
+    # what goes on under the cloth lies deeper, so that no fold of it comes out at an edge
+    in_ = np.maximum(top, bottom)[:nb]; b['pos'] = b['pos'] - b['nor'] * (.4 * np.clip(in_, 0, .012))[:, None]
     # nothing of the mouth cavity is ever seen
     # under the cloth the skin swells no more than the cloth does
     cov_ = ss(-.02, .012, np.maximum(top, bottom)[:nb])[:, None]; b['tone'] = b['tone'] * (1 - cov_) + tone_[:nb] * .7 * cov_

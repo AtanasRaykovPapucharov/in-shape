@@ -109,9 +109,11 @@ export function makeStudio() {
 
   const key = new DirectionalLight('#fff0dc', 2.3)
   key.castShadow = true
-  key.shadow.mapSize.set(1024, 1024)
+  // a phone has a small picture and a small battery
+  const fine = matchMedia('(pointer: fine)').matches ? 2048 : 1024
+  key.shadow.mapSize.set(fine, fine)
   key.shadow.radius = 5
-  key.shadow.normalBias = 0.012
+  key.shadow.normalBias = 0.03
   key.shadow.bias = -0.0004
   const rim = new DirectionalLight('#cfe0ff', 1.1)
   scene.add(key, key.target, rim, rim.target, new AmbientLight('#fff', 0.05))

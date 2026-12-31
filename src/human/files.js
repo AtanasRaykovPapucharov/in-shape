@@ -1,6 +1,6 @@
 const BASE = `${import.meta.env.BASE_URL ?? './'}human/`
 /** Raise it with every rebuild of the models, so that no old copy is used with new code. */
-const VERSION = 5
+const VERSION = 6
 export const humanUrl = (file) => `${BASE}${file}?v=${VERSION}`
 
 /** Everything one player needs, for keeping offline. */

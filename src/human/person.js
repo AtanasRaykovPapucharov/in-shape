@@ -4,6 +4,7 @@ import {
   Color,
   DoubleSide,
   Euler,
+  FrontSide,
   Group,
   Matrix4,
   MeshStandardMaterial,
@@ -54,7 +55,7 @@ function fabric(color, { under, tucked, name, hard, bends, rest, cloth }) {
     color,
     roughness: 0.78,
     normalMap: knit(),
-    normalScale: new Vector2(0.13, 0.13),
+    normalScale: new Vector2(0.06, 0.06),
     side: DoubleSide,
   })
   m.normalMap.repeat.set(44, 44)
@@ -82,7 +83,7 @@ function fabric(color, { under, tucked, name, hard, bends, rest, cloth }) {
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-          transformed -= normal * .014 * smoothstep(${(tucked + 0.014).toFixed(3)}, ${(tucked - 0.004).toFixed(3)}, position.y);`,
+          transformed -= normal * .0075 * smoothstep(${(tucked + 0.03).toFixed(3)}, ${(tucked - 0.005).toFixed(3)}, position.y);`,
         )
         .replace(
           '#include <project_vertex>',
@@ -107,7 +108,7 @@ function fabric(color, { under, tucked, name, hard, bends, rest, cloth }) {
         `#include <color_fragment>
         float edge = vHem * 6.;
         diffuseColor.rgb *= mix(.72, 1., smoothstep(.0, .22, edge));
-        diffuseColor.rgb *= 1. - .34 * smoothstep(.13, .05, abs(edge - 1.55));`,
+        diffuseColor.rgb *= 1. - .34 * smoothstep(.1, .04, abs(edge - .85));`,
       )
       .replace(
         '#include <opaque_fragment>',
@@ -317,6 +318,8 @@ export async function makePerson(body) {
     under: body === 'him' && { from: hipY, hem },
     cloth: body === 'him' ? { where: lower, amount: 1.5 } : { where: lower, amount: 0.8, hem: 0.5 },
   })
+  // the far side of her waistband would show beside the top, which is drawn a little deeper
+  if (body === 'her') bottom.side = FrontSide
   const mouth = add(
     model.parts.teeth,
     new MeshStandardMaterial({ map: teeth, roughness: 0.25 }),
