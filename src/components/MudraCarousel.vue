@@ -116,7 +116,8 @@ const last = MUDRAS.length - 1
 
 const smoothly = (on) => (on && !reducedMotion() ? 'smooth' : 'auto')
 function to(i, smooth = true) {
-  const slide = track.value.children[i]
+  const slide = track.value?.children[i]
+  if (!slide) return
   track.value.scrollTo({
     left: slide.offsetLeft - (track.value.clientWidth - slide.clientWidth) / 2,
     behavior: smoothly(smooth),
@@ -135,6 +136,8 @@ function pick(i) {
 }
 function onScroll() {
   const el = track.value
+  // the row still rolls while the page is being left
+  if (!el) return
   const step = el.children[1].offsetLeft - el.children[0].offsetLeft
   index.value = Math.max(0, Math.min(last, Math.round(el.scrollLeft / step)))
 }

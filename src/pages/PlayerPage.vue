@@ -83,6 +83,15 @@
         class="figure"
         :label="title"
       />
+      <q-btn
+        v-if="started && run.phase.value === 'prep'"
+        no-caps
+        unelevated
+        rounded
+        class="skip"
+        :label="$t('player.skipPrep')"
+        @click="run.ready"
+      />
     </div>
 
     <section class="panel">
@@ -118,9 +127,9 @@
           round
           size="18px"
           :icon="iNext"
-          :aria-label="$t(run.phase.value === 'prep' ? 'player.skipPrep' : 'player.nextStep')"
+          :aria-label="$t('player.nextStep')"
           :disable="!started"
-          @click="run.skip"
+          @click="run.next"
         />
       </div>
     </section>
@@ -158,7 +167,8 @@ import { useWakeLock } from '@/composables/useWakeLock'
 import { isGuardian, stageOf } from '@/data/plan'
 import { FOES } from '@/data/rewards'
 import P from '@/figure/poses'
-import { breathAt, poseAt, sunAt, travel, wordAt } from '@/figure/animate'
+import { leaveTo } from '@/router/back'
+import { breathAt, joinIn, poseAt, sunAt, travel, travelSecs, wordAt } from '@/figure/animate'
 import { buzz, cue, hush, say, unlockAudio } from '@/audio/engine'
 import { iClose, iMute, iNext, iPause, iPlay, iPrev, iSound } from '@/icons'
 
@@ -183,7 +193,11 @@ const leaving = ref(false)
 const hits = ref(0)
 let quitting = false
 let lastCue = ''
+/** Where the body is in the picture, and the way it takes from there into a new step. */
+let shown = P.mountain
 let from = P.mountain
+let entry = null
+let before = 0
 
 const stage = stageOf(session.day ?? game.current)
 const scene = computed(() => skin.value.scene[stage - 1])
@@ -191,8 +205,11 @@ const foe = session.kind === 'day' && isGuardian(session.day) ? stage : 0
 
 const run = useRunner(steps, (event, s) => {
   if (event === 'prep' || (event === 'work' && s.type === 'flow')) {
-    if (foe && run && run.index.value > 0) hits.value++
+    if (foe && run.index.value > before) hits.value++
+    before = run.index.value
   }
+  if (event === 'prep') from = shown
+  if (event === 'work') entry = reducedMotion() ? null : joinIn(shown, s)
   if (event === 'prep') {
     lastCue = ''
     speak(stepName(s) + (s.side ? `. ${t(`player.side${s.side}`)}` : ''))
@@ -259,14 +276,20 @@ function guide() {
 
 const figure = computed(() => {
   const s = step.value
-  if (!started.value) return { pose: poseAt(s, 0).pose, breath: 0.4 + 0.4 * Math.sin(time.value) }
+  if (!started.value) {
+    shown = poseAt(s, 0).pose
+    return { pose: shown, breath: 0.4 + 0.4 * Math.sin(time.value) }
+  }
   if (run.phase.value === 'prep') {
     const target = poseAt(s, 0).pose
-    const pose = reducedMotion() ? target : travel(from, target, run.elapsed.value)
-    return { pose, breath: 0.3 }
+    const secs = Math.min(travelSecs(from, target), run.length.value)
+    shown = reducedMotion() ? target : travel(from, target, run.elapsed.value, secs)
+    return { pose: shown, breath: 0.3 }
   }
   const now = poseAt(s, run.elapsed.value)
-  from = now.pose
+  if (entry && run.elapsed.value < entry.secs)
+    now.pose = travel(entry.from, entry.to, run.elapsed.value, entry.secs)
+  shown = now.pose
   return now
 })
 /** The chosen hand gesture, for techniques that leave the hands free. */
@@ -326,7 +349,7 @@ function toggle() {
   if (!started.value) {
     started.value = true
     music.start()
-    from = poseAt(steps[0], 0).pose
+    shown = poseAt(steps[0], 0).pose
     run.enter(0)
     run.play()
     return
@@ -374,7 +397,7 @@ function onStay() {
 function quit() {
   quitting = true
   leaving.value = false
-  router.replace(session.back)
+  leaveTo(router, session.back)
 }
 onBeforeRouteLeave(() => {
   if (quitting || !started.value || !steps.length) return true
@@ -509,6 +532,19 @@ onBeforeUnmount(() => {
   z-index: 2;
   right: 12px;
   top: 12px;
+}
+/* over the picture, so that nothing moves when it goes away */
+.skip {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: 12px;
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 700;
 }
 .flower {
   position: absolute;

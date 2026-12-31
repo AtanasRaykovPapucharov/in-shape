@@ -1,6 +1,6 @@
 <template>
   <q-page>
-    <TopBar :title="$t('test.title')" @back="$router.back()" />
+    <TopBar :title="$t('test.title')" @back="goBack($router, '/me')" />
     <div class="wrap">
       <template v-if="!saved">
         <p class="sub num">{{ $t('test.step', { n: i + 1, total: TESTS.length }) }}</p>
@@ -100,6 +100,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuasar } from 'quasar'
 import TopBar from '@/components/TopBar.vue'
+import { goBack } from '@/router/back'
 import TestCompare from '@/components/TestCompare.vue'
 import { useGame } from '@/stores/game'
 import { useSettings } from '@/stores/settings'

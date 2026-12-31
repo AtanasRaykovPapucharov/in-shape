@@ -84,6 +84,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/TopBar.vue'
+import { goBack } from '@/router/back'
 import HeroFigure from '@/components/HeroFigure.vue'
 import MalaBeads from '@/components/MalaBeads.vue'
 import { useGame } from '@/stores/game'
@@ -108,7 +109,7 @@ const id = String(route.params.id)
 const known = Object.hasOwn(KRIYAS, id)
 const scene = computed(() => skin.value.scene[3])
 const conditions = game.profile.conditions
-const back = () => (window.history.state?.back ? router.back() : router.push('/spirit'))
+const back = () => goBack(router, '/spirit')
 
 const length = ref({ gentle: 'short', strong: 'long' }[game.profile.level] ?? 'usual')
 const build = (l) => (known ? buildKriya(id, { length: l, conditions }) : [])

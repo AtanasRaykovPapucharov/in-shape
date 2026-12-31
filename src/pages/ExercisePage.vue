@@ -1,6 +1,6 @@
 <template>
   <q-page>
-    <TopBar :title="e ? $t(`dojo.cats.${e.cat}`) : ''" @back="$router.back()" />
+    <TopBar :title="e ? $t(`dojo.cats.${e.cat}`) : ''" @back="goBack($router, '/body')" />
     <template v-if="e">
       <section class="show studio" :style="{ '--wall': scene.disc, '--dusk': scene.bg }">
         <HeroFigure
@@ -59,6 +59,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TopBar from '@/components/TopBar.vue'
+import { goBack } from '@/router/back'
 import HeroFigure from '@/components/HeroFigure.vue'
 import { useGame } from '@/stores/game'
 import { useSession } from '@/stores/session'

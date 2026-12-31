@@ -1,6 +1,7 @@
 import P from '@/figure/poses'
 import { Vector3 } from 'three'
 import { routeOf } from '@/figure/routes'
+import { nearest } from '@/figure/skeleton'
 import { jointsOf } from './solver'
 import { blink, faceAt } from './face'
 import { still } from './still'
@@ -133,7 +134,8 @@ function pathOf(way, person) {
   if (!own[person.body]) {
     const from = poseOf(way.from, person)
     if (!from.state.ends) from.state = stateOf(from.state, person.rest)
-    const route = routeOf(from.to.id, way.to.id)
+    // a line has its own places, otherwise they come from the map
+    const route = way.stops ? way : routeOf(from.to.id, nearest(way.to))
     const places = route.stops.slice(1).map((id) => placeOf(id, person))
     own[person.body] = {
       states: [from.state, ...places.map((x) => x.state)],
@@ -272,7 +274,7 @@ const KINDS = {
         if (v.live) {
           const wobble = ON_ONE_LEG.test(s.to.id) ? 2 : 1
           const now = alive(body, person.rest, t, breath, wobble)
-          body = v.body = inert(v.body, now, dt, person.rest)
+          body = v.body = inert(v.body, now, dt, person.rest, person.probes)
         }
         person.pose(body, breath, restingOf(s.state))
         const eyes = v.live ? lookAt(v, body, t, dt) : [0, 0]
@@ -399,7 +401,7 @@ const KINDS = {
         const { pose, breath = 0 } = v.opts.source(t)
         const s = poseOf(pose, person)
         const body = v.live
-          ? inert(v.body, alive(s.state, person.rest, t, breath), dt, person.rest)
+          ? inert(v.body, alive(s.state, person.rest, t, breath), dt, person.rest, person.probes)
           : s.state
         v.body = body
         person.pose(body, breath)
@@ -485,6 +487,18 @@ function paint(v, now) {
   }
 }
 
+/** One picture that goes wrong must not stop all the others. */
+function safely(v, now) {
+  try {
+    paint(v, now)
+  } catch (e) {
+    if (!v.failed) console.error(e)
+    v.failed = true
+    // what it remembers of the last movement may be what is wrong
+    v.body = null
+  }
+}
+
 function loop(now) {
   raf = 0
   if (lost) return
@@ -493,7 +507,7 @@ function loop(now) {
   for (const v of views)
     if (v.live && v.near && v.kind) {
       live++
-      paint(v, now)
+      safely(v, now)
     }
   // still pictures wait in line, a few milliseconds of them in a frame
   let drawn = 0
@@ -501,7 +515,7 @@ function loop(now) {
     if (drawn++ && performance.now() - began > (live ? 6 : 12)) break
     todo.delete(v)
     if (!v.kind || !views.has(v)) continue
-    paint(v, now)
+    safely(v, now)
   }
   // a phone that cannot keep up gets a slightly softer picture instead of a slow one
   if (live) {

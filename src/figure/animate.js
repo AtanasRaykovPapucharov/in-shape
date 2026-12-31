@@ -1,5 +1,5 @@
 import P, { SUN } from './poses.js'
-import { mix } from './skeleton.js'
+import { along, mix, nearest } from './skeleton.js'
 import { routeOf } from './routes.js'
 import { BREATHS, MOVES } from '../data/exercises.js'
 
@@ -8,28 +8,54 @@ export const ease = (t) => {
   return k * k * (3 - 2 * k)
 }
 
-/** Sets off gently, keeps an even pace and slows down gently; `r` is the share spent on each end. */
-function pace(x, r) {
+/**
+ * People set off faster than they arrive: the peak comes early, then the body feels its way into the
+ * place. Bends the time of a movement accordingly.
+ */
+const early = (x, by = 0.32) => {
   const t = Math.max(0, Math.min(1, x))
-  const up = (v) => (v < r ? v ** 3 / r ** 2 - v ** 4 / (2 * r ** 3) : v - r / 2)
-  return (t < 0.5 ? up(t) : 1 - r - up(1 - t)) / (1 - r)
+  return t * (1 + by * (1 - t))
+}
+/**
+ * A 3D body already sets off from its first pose and stops in its last one softly, as t²(3 - 2t).
+ * What has to go in so that `y` comes out; without it every movement would be eased twice, slow,
+ * then sudden, then slow again, like a machine.
+ */
+const plain = (y) => (y <= 0 ? 0 : y >= 1 ? 1 : 0.5 - Math.sin(Math.asin(1 - 2 * y) / 3))
+/** One movement of a hand or a body: the smoothest there is, as people do it. */
+const single = (t) => plain(t * t * t * (t * (6 * t - 15) + 10))
+/** There and back without a rest, like a pendulum. */
+const pendulum = (t) => plain((1 - Math.cos(Math.PI * t)) / 2)
+/** A long way through several places: gets going within the share `r`, slows down in the last `r`. */
+function long(t, r = 0.24) {
+  const up = (v) => (v < r ? r * ((v / r) ** 1.5 - 0.2 * (v / r) ** 2.5) : v - 0.2 * r)
+  const all = 1 - 0.4 * r
+  return (t < 0.5 ? up(t) : all - up(1 - t)) / all
+}
+/** Between two places of a long way there is a push, in each of them the weight finds its feet. */
+function phased(k, at) {
+  const u = k * at[at.length - 1]
+  let i = 0
+  while (i < at.length - 2 && u > at[i + 1]) i++
+  const h = at[i + 1] - at[i]
+  const s = (u - at[i]) / h
+  return (at[i] + h * (s - (0.28 * Math.sin(2 * Math.PI * s)) / (2 * Math.PI))) / at[at.length - 1]
 }
 
-const still = (pose) => {
-  let p = pose
-  while (p.way) p = p.way.k < 0.5 ? p.way.path.from : p.way.path.to
-  return p.id
-}
 /** Seconds a person needs from one pose to another without hurrying. */
 export const travelSecs = (a, b) =>
-  Math.max(1.9, Math.min(7, routeOf(still(a), still(b)).secs * 1.45))
+  Math.max(1.9, Math.min(9, routeOf(nearest(a), nearest(b)).secs * 1.6))
 /** `t` seconds into the movement from `a` to `b`, which takes `secs`. */
 export function travel(a, b, t, secs = travelSecs(a, b)) {
-  return mix(a, b, pace(t / secs, routeOf(still(a), still(b)).stops.length > 2 ? 0.3 : 0.48))
+  const { stops, at } = routeOf(nearest(a), nearest(b))
+  const x = t / secs
+  return mix(a, b, stops.length > 2 ? phased(long(early(x, 0.16)), at) : single(early(x)))
 }
 
 const named = (name, side) => P[side === 2 && P[`${name}2`] ? `${name}2` : name]
 const SUN_BEAT = 5
+/** Seconds for a slow step. */
+const STEP = 0.95
 
 /** Position inside a breathing loop at second `t`. `level` is lung fill, 0..1. */
 export function breathAt(phases, t) {
@@ -67,30 +93,43 @@ function cycleFrames(frames, beat, t, side) {
   const i = Math.floor(t / beat)
   const a = named(frames[(i + n - 1) % n], side)
   const b = named(frames[i % n], side)
+  // to and fro in a quick rhythm: nobody stops at the ends
+  if (n === 2 && beat < 2.6) {
+    const x = Math.max(0, t / beat - i)
+    return x < 1e-6 ? a : mix(a, b, pendulum(x))
+  }
   // most of a beat is movement, the rest is a moment of stillness
   const secs =
     Math.max(0.6 * beat, Math.min(0.92 * beat, routeOf(a.id, b.id).secs * 1.1)) *
-    (1 - 0.09 * odd(i))
+    (1 - 0.14 * odd(i))
   return travel(a, b, Math.max(0, t - i * beat), secs)
 }
 
 /** The movement of an exercise with several frames, `t` seconds after its start. */
 function moveAt(e, time, side, secs = Infinity) {
   const at = (i) => named(e.frames[i], side)
-  // circles turn the other way in the second half
-  const t = e.rhythm === 'round' && time > secs / 2 ? secs - time : time
+  // the still pose it begins in, so that the body can be on its way there
+  if (e.rhythm && time <= 0) return at(0)
   if (e.rhythm === 'round') {
-    const i = Math.floor(t / e.beat)
+    // circles slow down in the middle of the time and turn the other way
+    const away = Math.abs(time - secs / 2)
+    const t = secs === Infinity ? time : secs / 2 - (away < 1.4 ? away ** 2 / 2.8 + 0.7 : away)
     const n = e.frames.length
-    return mix(at(i % n), at((i + 1) % n), t / e.beat - i)
+    const x = Math.max(0, t) / e.beat
+    // the circle with one place more at each end: it is entered and left without a stop
+    const ring = Array.from({ length: n + 3 }, (_, i) => at((i + n - 1) % n))
+    return along(ring, 1 + x - n * Math.floor(x / n), `${e.frames[0]} ${side ?? 1}`)
   }
   if (e.rhythm === 'swing') {
     // sets off from the first frame and comes back to it, fastest in the middle
-    const x = ((e.frames.length - 1) * (1 - Math.cos((Math.PI * t) / e.beat))) / 2
-    const i = Math.min(e.frames.length - 2, Math.floor(x))
-    return mix(at(i), at(i + 1), x - i)
+    const x = (e.frames.length - 1) * plain((1 - Math.cos((Math.PI * time) / e.beat)) / 2)
+    return along(
+      e.frames.map((_, i) => at(i)),
+      x,
+      `${e.frames[0]} ${side ?? 1}`,
+    )
   }
-  return cycleFrames(e.frames, e.beat, t, side)
+  return cycleFrames(e.frames, e.beat, time, side)
 }
 /** The word that goes with the movement right now: { word, beat } or null. */
 export function wordAt(id, t) {
@@ -124,7 +163,13 @@ export function poseAt(step, t) {
   if (step.type === 'breath') {
     const b = BREATHS[step.id]
     const at = breathAt(step.phases, t)
-    if (b.pose === 'walk') return { pose: cycleFrames(['walkA', 'walkB'], 1, t), breath: at.level }
+    if (b.pose === 'walk') {
+      // one foot after the other, without a stop
+      const x = t / STEP
+      if (x <= 0) return { pose: P.walkA, breath: at.level }
+      const steps = [P.walkB, P.walkA, P.walkB, P.walkA, P.walkB]
+      return { pose: along(steps, 1 + x - 2 * Math.floor(x / 2), 'walk'), breath: at.level }
+    }
     if (b.pose === 'shrug') {
       return { pose: mix(P.meditate, P.shrug, at.level), breath: at.level }
     }
@@ -142,6 +187,34 @@ export function poseAt(step, t) {
     }
   }
   return { pose: named(e.frames[last], step.side), breath }
+}
+
+/** Is the body as good as in the still pose `b`? */
+const arrived = (a, b) => {
+  if (nearest(a) !== nearest(b)) return false
+  const k = a.way && !a.way.path.stops ? a.way.k : 0
+  return !a.way?.path.stops && Math.min(k, 1 - k) < 0.04
+}
+/**
+ * A step begins while the body is still somewhere else, because somebody pressed „next“. It goes to
+ * the place where the movement will be when it gets there and joins in: `{ from, to, secs }`, or null
+ * when it is already where the step begins.
+ */
+export function joinIn(from, step) {
+  const first = poseAt(step, 0).pose
+  if (arrived(from, first)) return null
+  const e = MOVES[step.id]
+  const walks = step.type === 'breath' && BREATHS[step.id].pose === 'walk'
+  const beat = step.type === 'flow' ? SUN_BEAT : (e?.beat ?? (walks ? STEP : 0))
+  const at = (secs) => {
+    const t = beat ? Math.ceil(secs / beat) * beat : secs
+    return { t, pose: P[nearest(poseAt(step, t).pose)] }
+  }
+  // the first place may be nearer or farther than the one the movement has reached by then
+  let to = at(travelSecs(from, first))
+  const need = travelSecs(from, to.pose)
+  if (need > to.t) to = at(need)
+  return { from, to: to.pose, secs: to.t }
 }
 
 /** Where a held pose is entered from, so that its page shows how it is done. */

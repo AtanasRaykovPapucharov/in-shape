@@ -8,32 +8,32 @@
  * passing places, described with the rest in src/human/poses.js.
  */
 const LINES = `
-mountain prayer .8 | mountain standFront .7 | mountain backbend 1.1 | mountain squatUp .6 | mountain walkA .7
-mountain halfFold .9 | mountain chair 1 | mountain crescent 1.2 | mountain tree 1.2 | prayer backbend 1.1 | backbend halfFold 1
-halfFold fold .7 | fold lungeLow 1.1 | prayer standFront .9 | chair squat .8 | chair halfFold .8 | squatUp squat .9
-standFront armsUpFront .9 | armsUpFront sideBend 1 | standFront standTwist .9 | standTwist standTwist2 1.3
-standFront tree 1.1 | armsUpFront tree 1 | standFront wide .9 | wide warrior .9 | wide triangle 1.1
-crescent lungeLow 1 | lungeLow plank 1.2 | lungeLow downDog 1.1 | lungeLow allFours 1 | plank downDog 1 | plank low .9
+mountain prayer .8 | mountain standFront .7 | mountain backbend 1.1 | mountain squatUp .6 | mountain walkA .9
+mountain halfFold .9 | mountain chair 1 | mountain crescent 1.6 | mountain tree 1.2 | prayer backbend 1.2 | backbend halfFold 1.5
+halfFold fold .7 | fold lungeLow 1.9 | prayer standFront .9 | chair squat .8 | chair halfFold .8 | squatUp squat .9
+standFront armsUpFront 1.1 | armsUpFront sideBend 1 | standFront standTwist .9 | standTwist standTwist2 1.3
+standFront tree 1.1 | armsUpFront tree 1 | standFront wide 1.1 | wide warrior .9 | wide triangle 1.6
+crescent lungeLow 1.7 | lungeLow plank 1.9 | lungeLow downDog 1.9 | lungeLow allFours 1.4 | plank downDog 1 | plank low .9
 plank allFours .8 | low cobra 1 | low prone .8 | cobra downDog 1.5 | cobra pushUp 1 | prone pushUp 1.1 | sphinx pushUp 1 | pushUp allFours 1 | pushUp downDog 1.1 | allFours downDog 1.1
 allFours cat .9 | allFours cow .9 | cat cow 1.2 | allFours birdDog 1 | allFours child 1.1 | allFours hero 1 | child hero 1.5
 prone cobra 1 | sphinx cobra .7 | cobra cobraLook .8 | cobra cobraLook2 .8 | prone halfLocust .8 | prone locust .8
 prone proneWide .8 | proneWide superman .8 | proneWide cobra .8 | prone bowGrip 1 | bowGrip bow .9 | bow bowGrip .9
-hero kneeling .7 | kneeling sideUp 1.3 | hero heroLean 1 | heroLean heroRecline 1
-kneeling allFours .9 | kneeling halfKneel .9 | halfKneel mountain 1.1 | halfKneel crescent 1
-sideUp seatedKnees .8 | seatedKnees feetPass .9 | feetPass meditate .7 | seatedKnees seatedLong .8 | seatedKnees rollBack .8
+hero kneeling .7 | kneeling sideUp 2.2 | hero heroLean 1 | heroLean heroRecline 1
+kneeling allFours .9 | kneeling halfKneel 1.5 | halfKneel mountain 1.3 | halfKneel crescent 1.3
+sideUp seatedKnees .9 | seatedKnees feetPass 1.5 | feetPass meditate .7 | seatedKnees seatedLong 1.4 | seatedKnees rollBack .8
 seatedKnees squatDeep .9 | squatDeep squat .8 | squatDeep halfFold .9
-seatedLong seatedFold 1.2 | seatedLong seatedTwist 1.1 | seatedKnees boat .9 | seatedLong rollBack .9
+seatedLong seatedFold 1.2 | seatedLong seatedTwist 1.6 | seatedKnees boat .9 | seatedLong rollBack .9
 meditate shrug .7 | meditate fistsOpen .9 | meditate fistsClosed .8 | fistsOpen fistsClosed .5
 meditate meditateNose .9 | meditate meditateBelly .8
-rollBack bridgeDown 1 | bridgeDown bridge 1.2 | bridgeDown savasana 1 | bridgeDown kneesIn .8 | bridgeDown tense .9
+rollBack bridgeDown 1 | bridgeDown bridge 1.2 | bridgeDown savasana 1 | bridgeDown kneesIn 1 | bridgeDown tense .9
 savasana tense .8 | savasana fish 1.1 | kneesIn legsUp .9 | legsUp halfShoulder 1.2 | halfShoulder shoulderStand 1
-shoulderStand plough 1.2 | halfShoulder plough 1.2
+shoulderStand plough 1.5 | halfShoulder plough 1.2
 meditate rays .9 | rays raysUp .8 | rays raysLow 1 | raysUp raysLow 1.4 | meditate raysLow .8 | meditate elbowTwist .9
 meditate push .8 | push push2 .7 | meditate wingsIn .8 | wingsIn wingsOut .7 | wingsIn elbowTwist .7
 meditate heartHands 1 | heartHands browHands .9 | meditate browHands 1 | meditate neckTurn .8 | neckTurn neckTurn2 1
 elbowTwist elbowTwist2 1 | meditateBelly laughA .6 | meditateBelly laughB .5 | laughA laughB .4
-feetPass butterflyDown .8 | butterflyDown butterflyUp .7
-hero flexF .6 | hero flexB .6 | flexF flexB .8 | hero satA 1 | satA satB .4 | hero heroAside .6 | heroAside heroClasp .7 | heroClasp yogaMudra 1.4
+feetPass butterflyDown 1 | butterflyDown butterflyUp .7
+hero flexF .6 | hero flexB .6 | flexF flexB .8 | hero satA 1.1 | satA satB .4 | hero heroAside .6 | heroAside heroClasp 1 | heroClasp yogaMudra 1.4
 kneesIn kneesReach .8 | kneesReach kneesHug .7 | seatedKnees rockUp .9 | rockUp kneesHug .8 | kneesHug rockBack .8
 `
 

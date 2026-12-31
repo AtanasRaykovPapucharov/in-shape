@@ -31,8 +31,8 @@ describe('routes', () => {
         expect(stops.at(-1)).toBe(b)
         if (a !== b)
           expect(stops.length > 2 || routeOf(b, a).stops.length === 2, `${a} ${b}`).toBe(true)
-        expect(secs, `${a} > ${b}`).toBeLessThan(13)
-        if (P[a] && P[b]) expect(travelSecs(P[a], P[b])).toBeLessThan(8)
+        expect(secs, `${a} > ${b}`).toBeLessThan(15)
+        if (P[a] && P[b]) expect(travelSecs(P[a], P[b])).toBeLessThanOrEqual(9)
       }
   })
   it('previews never leave the known poses', () => {

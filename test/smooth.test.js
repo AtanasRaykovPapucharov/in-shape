@@ -11,7 +11,7 @@ it('shows every movement as a smooth line, picture after picture', async () => {
   const { rest, probes, place } = await bodyOf('her')
   const state = ({ id, way }) => {
     if (!way) return place(id)
-    const { stops, at } = routeOf(way.path.from.id, way.path.to.id)
+    const { stops, at } = way.path.stops ? way.path : routeOf(way.path.from.id, way.path.to.id)
     return between(stops.map(place), at, way.k * at.at(-1), rest, probes)
   }
   for (const id in MOVES) {
@@ -21,7 +21,7 @@ it('shows every movement as a smooth line, picture after picture', async () => {
     // half of the usual pictures: what is smooth at 30 is smooth at 60
     for (let i = 0; i < 30 * 14; i++) {
       const t = i / 30
-      last = inert(last, alive(state(previewAt(id, t)), rest, t, 0.5), 1 / 30, rest)
+      last = inert(last, alive(state(previewAt(id, t)), rest, t, 0.5), 1 / 30, rest, probes)
       const { at } = stateOf({ ...last, pins: {} }, rest)
       const now = before && JOINTS.map((j) => at[j].distanceTo(before[j]) * 30)
       if (speed)

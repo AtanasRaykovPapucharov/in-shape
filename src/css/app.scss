@@ -260,3 +260,11 @@ details > * {
     color-mix(in srgb, var(--wall) 22%, var(--dusk))
   );
 }
+
+/* short messages come below the top bar and never catch a finger that wants a button */
+.q-notifications__list--top {
+  top: calc(56px + env(safe-area-inset-top));
+}
+.q-notification {
+  pointer-events: none;
+}

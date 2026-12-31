@@ -14,13 +14,31 @@ import { format, resolveConfig } from 'prettier'
 import { createServer } from 'vite'
 
 const STEPS = 33
-const ROUNDS = 80
+const ROUNDS = 100
 const PATIENCE = 25
 const FINE = 0.003
+/** Millimetres from one point of a way to the next: more would be a flick, not a movement. */
+const LEAP = 85
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const file = `${root}/src/human/ways.json`
 const only = process.argv.slice(2)
+
+/** Holds neighbouring points together, so that a limb gives way in one soft bow. */
+function calm(way) {
+  const n = way.length / 6
+  const pull = (m, from) => {
+    for (const c of [0, 3]) {
+      const d = [0, 1, 2].map(
+        (i) => way[m * 6 + c + i] - (from < 0 || from >= n ? 0 : way[from * 6 + c + i]),
+      )
+      const over = Math.hypot(...d) / LEAP
+      if (over > 1) for (let i = 0; i < 3; i++) way[m * 6 + c + i] -= d[i] * (1 - 1 / over)
+    }
+  }
+  for (let m = 0; m < n; m++) pull(m, m - 1)
+  for (let m = n - 1; m >= 0; m--) pull(m, m + 1)
+}
 
 /** One process for every core, each with its share of the movements. */
 async function all() {
@@ -133,6 +151,7 @@ async function part(mine, shares) {
             const k = Math.min(1, by[j][m] / total[m] / 0.3) / by[j][m]
             for (let c = 0; c < 6; c++) curve[id][m * 6 + c] += 1.2 * k * sum[j][m * 6 + c]
           }
+          calm(curve[id])
         })
       }
       delete probes.ways[key]

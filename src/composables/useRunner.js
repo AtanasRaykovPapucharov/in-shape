@@ -59,8 +59,7 @@ export function useRunner(steps, on) {
 
   function prev() {
     if (finished.value) return
-    if (phase.value === 'work' && elapsed.value > 3) enter(index.value, 'work')
-    else enter(Math.max(0, index.value - 1))
+    enter(Math.max(0, index.value - 1))
   }
 
   function tick() {
@@ -106,7 +105,8 @@ export function useRunner(steps, on) {
     enter,
     next,
     prev,
-    skip: advance,
+    /** Ends the preparation: straight to work. */
+    ready: () => phase.value === 'prep' && !finished.value && advance(),
     play,
     pause,
     toggle,

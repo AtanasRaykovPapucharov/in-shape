@@ -62,6 +62,17 @@ export function mirror(p) {
   }
 }
 
+/** The still pose that a pose, moving or not, is closest to. */
+export function nearest(pose) {
+  let p = pose
+  while (p.way) {
+    const { path, k } = p.way
+    if (path.stops) return path.stops[Math.round(k * (path.stops.length - 1))]
+    p = k < 0.5 ? path.from : path.to
+  }
+  return p.id
+}
+
 const lerpAngle = (a, b, k) => {
   let d = (b - a) % 360
   if (d > 180) d -= 360
@@ -97,6 +108,25 @@ export function mix(a, b, k) {
     legF: arr(a.legF, b.legF),
     lift: lerp(a.lift, b.lift, k),
   }
+}
+
+const lines = new Map()
+/**
+ * The place `x` on one unbroken line through the poses `frames` (0 is the first one, 1 the second):
+ * the body goes through them without stopping. `key` names the line.
+ */
+export function along(frames, x, key) {
+  const i = Math.max(0, Math.min(frames.length - 2, Math.floor(x)))
+  // exactly in one of the places `mix` gives the still pose itself, which must not be changed
+  const near = mix(frames[i], frames[i + 1], x - i)
+  if (!lines.has(key))
+    lines.set(key, {
+      from: frames[0],
+      to: frames[frames.length - 1],
+      stops: frames.map((f) => f.id),
+      at: frames.map((_, n) => n),
+    })
+  return { ...near, way: { path: lines.get(key), k: x / (frames.length - 1) } }
 }
 
 /** Joints in a y-up space, standing on y = 0 and centred on x = 0. */
