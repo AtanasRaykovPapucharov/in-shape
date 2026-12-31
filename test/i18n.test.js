@@ -128,7 +128,7 @@ describe('texts', () => {
       }
   })
   it('mentions ninjas only in the ninja look', () => {
-    const { settings: _s, ...rest } = BASE.bg
+    const rest = { ...BASE.bg, settings: null }
     expect(JSON.stringify(rest)).not.toMatch(/нинджа/i)
   })
   it('defines every key used in the components', () => {

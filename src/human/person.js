@@ -55,7 +55,7 @@ function fabric(color, { under, tucked, name, hard, bends, rest, cloth }) {
     color,
     roughness: 0.78,
     normalMap: knit(),
-    normalScale: new Vector2(0.06, 0.06),
+    normalScale: new Vector2(0.03, 0.03),
     side: DoubleSide,
   })
   m.normalMap.repeat.set(44, 44)
@@ -83,7 +83,8 @@ function fabric(color, { under, tucked, name, hard, bends, rest, cloth }) {
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-          transformed -= normal * .0075 * smoothstep(${(tucked + 0.03).toFixed(3)}, ${(tucked - 0.005).toFixed(3)}, position.y);`,
+          transformed -= normal * (.0075 * smoothstep(${(tucked + 0.03).toFixed(3)}, ${(tucked - 0.005).toFixed(3)}, position.y)
+            + .009 * smoothstep(${tucked.toFixed(3)}, ${(tucked - 0.03).toFixed(3)}, position.y));`,
         )
         .replace(
           '#include <project_vertex>',
@@ -98,7 +99,7 @@ function fabric(color, { under, tucked, name, hard, bends, rest, cloth }) {
         .replace(
           '#include <clipping_planes_fragment>',
           `#include <clipping_planes_fragment>
-          if (vIn < ${(tucked - 0.012).toFixed(3)}) discard;`,
+          if (vIn < ${(tucked - 0.042).toFixed(3)}) discard;`,
         )
     }
     s.fragmentShader = s.fragmentShader
@@ -304,7 +305,7 @@ export async function makePerson(body) {
   const hem = new Box3().setFromBufferAttribute(model.parts.top.attributes.position).min.y
   const lower = ['hip', 'knee']
   const loose =
-    body === 'him' ? { where: upper, amount: 1.6, hang: 0.55 } : { where: upper, amount: 0.8 }
+    body === 'him' ? { where: upper, amount: 1.15, hang: 0.55 } : { where: upper, amount: 0.8 }
   const waist = hem + 0.045
   const top = fabric('#ff6b5e', {
     ...own,

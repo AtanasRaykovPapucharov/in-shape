@@ -94,7 +94,7 @@ describe.each(['her', 'him'])('the movements of %s', (who) => {
 
 describe('a living body', () => {
   it('keeps its feet in place, lets the arms swing and comes to rest', async () => {
-    const { rest, probes, place } = await bodyOf('her')
+    const { rest, place } = await bodyOf('her')
     const [a, b] = ['cat', 'cow'].map(place)
     let now = null
     const start = alive(a, rest, 0)

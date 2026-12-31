@@ -14,11 +14,11 @@ halfFold fold .7 | fold lungeLow 1.9 | prayer standFront .9 | chair squat .8 | c
 standFront armsUpFront 1.1 | armsUpFront sideBend 1 | standFront standTwist .9 | standTwist standTwist2 1.3
 standFront tree 1.1 | armsUpFront tree 1 | standFront wide 1.1 | wide warrior .9 | wide triangle 1.6
 crescent lungeLow 1.7 | lungeLow plank 1.9 | lungeLow downDog 1.9 | lungeLow allFours 1.4 | plank downDog 1 | plank low .9
-plank allFours .8 | low cobra 1 | low prone .8 | cobra downDog 1.5 | cobra pushUp 1 | prone pushUp 1.1 | sphinx pushUp 1 | pushUp allFours 1 | pushUp downDog 1.1 | allFours downDog 1.1
+plank allFours .8 | low cobra 1 | low proneHands .8 | cobra downDog 1.5 | cobra pushUp 1 | proneHands pushUp 1.1 | sphinx pushUp 1 | pushUp allFours 1 | pushUp downDog 1.1 | allFours downDog 1.1
 allFours cat .9 | allFours cow .9 | cat cow 1.2 | allFours birdDog 1 | allFours child 1.1 | allFours hero 1 | child hero 1.5
-prone cobra 1 | sphinx cobra .7 | cobra cobraLook .8 | cobra cobraLook2 .8 | prone halfLocust .8 | prone locust .8
-prone proneWide .8 | proneWide superman .8 | proneWide cobra .8 | prone bowGrip 1 | bowGrip bow .9 | bow bowGrip .9
-hero kneeling .7 | kneeling sideUp 2.2 | hero heroLean 1 | heroLean heroRecline 1
+prone proneHands .7 | proneHands cobra 1 | sphinx cobra .7 | cobra cobraLook .8 | cobra cobraLook2 .8 | prone halfLocust .8 | prone locust .8
+prone proneWide .8 | proneWide superman .8 | proneWide proneHands .9 | prone bowGrip 1 | bowGrip bow .9 | bow bowGrip .9
+hero kneeling .7 | kneeling sideUp 2.2 | hero heroLean 1 | heroLean heroElbows 1.1 | heroElbows heroFlat 1 | heroFlat heroRecline 1.3
 kneeling allFours .9 | kneeling halfKneel 1.5 | halfKneel mountain 1.3 | halfKneel crescent 1.3
 sideUp seatedKnees .9 | seatedKnees feetPass 1.5 | feetPass meditate .7 | seatedKnees seatedLong 1.4 | seatedKnees rollBack .8
 seatedKnees squatDeep .9 | squatDeep squat .8 | squatDeep halfFold .9

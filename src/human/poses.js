@@ -317,10 +317,11 @@ export const POSES = {
     hd: [2, 0, 0],
     l: { th: [0.03, 0.72, -0.66], sh: [0, 0.72, -0.66], t: [0, 0.5, -0.9] },
     a: {
-      h: [0.12, 0.25, -0.02],
-      el: [0.3, -1, 0.5],
-      d: [-0.35, 1, -0.2],
-      p: [0, 0.2, -1],
+      // the palms hold the back, the elbows stand on the mat
+      h: [0.074, 0.25, -0.158],
+      el: [0.3, -1, 0.7],
+      d: [-0.12, 0.74, 0.66],
+      p: [0, 0.62, -0.78],
       g: 'relax',
     },
   },
@@ -333,10 +334,10 @@ export const POSES = {
     hd: [4, 0, 0],
     l: { th: [0.02, 1, 0.0], sh: [0, 1, 0.0], t: [0, 1, -0.2] },
     a: {
-      h: [0.115, 0.25, -0.12],
+      h: [0.08, 0.24, -0.252],
       el: [0.3, -1, 0.7],
-      d: [-0.3, 1, -0.1],
-      p: [0, 0, -1],
+      d: [-0.35, 0.86, 0.36],
+      p: [0, 0.4, -0.92],
       g: 'relax',
     },
   },
@@ -646,6 +647,34 @@ export const POSES = {
     l: { a: [0.09, 0.05, -0.68], k: [0, -1, 0.1], t: [0, -0.12, -1] },
     a: { h: [0.18, 0.05, 0.44], el: [0.4, 0, -1], ...flat },
   },
+  // the chest is still on the mat, the hands already carry: nobody pushes up from the air
+  proneHands: {
+    z: 0.11,
+    hip: [0.105, 0],
+    pel: [89, 0, 0],
+    hd: [-10, 0, 0],
+    l: lyingLegs,
+    a: { h: [0.19, 0.05, 0.33], el: [0.25, 0.8, -1], ...flat },
+  },
+  // leaning back on the elbows before the back lies down
+  heroElbows: {
+    z: -0.37,
+    hip: [0.12, 0],
+    pel: [-60, 0, 0],
+    sp: [-2, 0, 0],
+    hd: [22, 0, 0],
+    l: { a: [0.165, 0.05, -0.02], k: [-0.05, 0.1, 1], t: [0.05, -0.1, -1], s: [0, -1, 0] },
+    a: { h: [0.28, 0.05, -0.2], el: [0.4, -0.6, -1], d: [0.1, 0, 1], p: [0, -1, 0], g: 'flat' },
+  },
+  heroFlat: {
+    z: -0.37,
+    hip: [0.115, 0],
+    pel: [-84, 0, 0],
+    sp: [-8, 0, 0],
+    hd: [2, 0, 0],
+    l: { a: [0.165, 0.05, -0.02], k: [-0.05, 0.1, 1], t: [0.05, -0.1, -1], s: [0, -1, 0] },
+    a: { h: [0.44, 0.045, -0.1], el: [1, -0.4, -0.6], d: [0.35, 0, 1], p: [0, 1, 0] },
+  },
   proneWide: {
     z: 0.11,
     hip: [0.105, 0],
@@ -682,7 +711,7 @@ const onShoulders = {
 const belly = { aL: POSES.meditateBelly.aL, aR: POSES.meditateBelly.aR }
 const soles = (k) => ({ a: [0.056, 0.055, 0.31], k, t: [0.1, 0, 1], s: [1, 0.35, 0] })
 const feetHeld = {
-  h: [0.07, 0.15, 0.35],
+  h: [0.075, 0.125, 0.37],
   el: [0.35, -0.2, -1],
   d: [-0.25, -0.5, 1],
   p: [-0.6, -1, -0.3],
@@ -799,13 +828,14 @@ const hugged = (by) => {
     sp: [40, 0, 0],
     hd: [38, 0, 0],
     l: { th: turn([0.12, 0.88, -0.46]), sh: turn([-0.08, -0.12, 1]), t: turn([0, 0.5, 0.8]) },
-    // the hands hold the thighs from behind, just under the knees
+    // the arms go round the legs, the hands lie on the shins just under the knees
     a: {
-      h: turn([0.205, 0.2, -0.045]).map((v, i) => (i === 1 ? v + 0.1 : v)),
-      el: turn([1, -0.5, -0.3]),
-      d: turn([-1, 0.25, 0.3]),
-      p: turn([-0.35, -0.46, -0.88]),
-      g: 'hold',
+      h: turn([0.2, 0.375, -0.085]).map((v, i) => (i === 1 ? v + 0.1 : v)),
+      el: turn([1, -1.6, -0.2]),
+      d: turn([-1, -0.12, 0.25]),
+      p: turn([-0.12, -1, -0.1]),
+      g: { all: [26, 34, 20], spread: 2, thumb: [10, 8, 10, 8] },
+      rests: true,
     },
   }
 }

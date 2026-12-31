@@ -113,7 +113,7 @@ export function makeStudio() {
   const fine = matchMedia('(pointer: fine)').matches ? 2048 : 1024
   key.shadow.mapSize.set(fine, fine)
   key.shadow.radius = 5
-  key.shadow.normalBias = 0.03
+  key.shadow.normalBias = 0.015
   key.shadow.bias = -0.0004
   const rim = new DirectionalLight('#cfe0ff', 1.1)
   scene.add(key, key.target, rim, rim.target, new AmbientLight('#fff', 0.05))
