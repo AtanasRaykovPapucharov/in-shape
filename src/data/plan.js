@@ -84,11 +84,60 @@ export const PLAN = RAW.trim()
     }
   })
 
+/** What people come for; several at once are fine. */
+export const GOALS = ['energy', 'calm', 'back', 'strong']
+
+/**
+ * How a goal bends the plan. `cats` and `ids` get more time in every session, the rest a little
+ * less, so the day stays about as long. `extra` is what the goal adds, one a day in turn.
+ */
+export const GOAL_PLAN = {
+  energy: {
+    cats: ['warm', 'flow', 'balance'],
+    extra: ['standTwist', 'squat', 'sideBend', 'crescent', 'archFold', 'tree', 'triangle'],
+  },
+  calm: {
+    cats: ['flex', 'inversion', 'relax', 'breath'],
+    extra: ['~even', 'legsUp', '~belly', 'child', '~longExhale', 'hero', '~nostril', 'flashRelax'],
+  },
+  back: {
+    cats: ['back'],
+    ids: ['catCow', 'birdDog', 'bridge', 'child'],
+    extra: ['sphinx', 'birdDog', 'catCow', 'bridge', 'halfLocust', 'cobraTwist', 'locust'],
+  },
+  strong: {
+    cats: ['strength'],
+    ids: ['locust', 'superman', 'downDog'],
+    extra: ['bridge', 'squat', 'birdDog', 'plank', 'warrior', 'boat', 'chair', 'superman'],
+  },
+}
+const MORE = 0.2
+const LESS = 0.1
+/** The first week is gentle enough for anyone; later exercises are added once they were taught. */
+const TAUGHT = 8
+/** Where an added exercise belongs: standing, then the mat, then rest. */
+const ORDER = {
+  warm: 0,
+  flow: 1,
+  strength: 2,
+  balance: 2,
+  back: 3,
+  flex: 4,
+  inversion: 5,
+  breath: 6,
+  relax: 7,
+}
+const keyOf = (it) => it.id ?? `~${it.breath}`
+const itemOf = (key) => (key[0] === '~' ? { breath: key.slice(1) } : { id: key })
+const catOf = (it) => (it.breath ? 'breath' : EXERCISES[it.id].cat)
+/** The crescent stretches, but standing. */
+const rankOf = (it) => (it.id === 'crescent' ? ORDER.balance : ORDER[catOf(it)])
+
 /** First day each exercise or technique shows up; finishing that day unlocks it for free practice. */
 export const FIRST_DAY = {}
 for (const d of PLAN) {
   for (const it of d.items) {
-    const key = it.id ?? `~${it.breath}`
+    const key = keyOf(it)
     FIRST_DAY[key] ??= d.day
   }
 }
@@ -98,9 +147,6 @@ const SIDE = [20, 25, 30, 38, 45]
 const MOVE = [40, 45, 50, 55, 60]
 const BREATH = [60, 90, 120, 150, 180]
 const RELAX = [90, 120, 150, 180, 240]
-/** What people come for; several at once are fine. */
-export const GOALS = ['energy', 'calm', 'back', 'strong']
-
 export const LEVELS = { gentle: 0.7, normal: 1, strong: 1.3 }
 export const SUN_BEAT = 5
 const five = (n) => Math.max(10, Math.round(n / 5) * 5)
@@ -156,28 +202,71 @@ export function exerciseSteps(id, { stage = 1, factor = 1, rounds, secs } = {}) 
   ]
 }
 
-/** Builds the full session for a day, tuned to level and health flags. */
-export function buildDay(day, { level = 'normal', conditions = [] } = {}) {
-  const stage = stageOf(day)
-  const factor = LEVELS[level] ?? 1
+/** What a day holds once health is taken into account, each thing once. */
+function safeItems(day, conditions) {
   const seen = new Set()
-  const steps = []
+  const items = []
   for (const it of PLAN[day - 1].items) {
-    if (it.breath) {
-      const id = safeBreath(it.breath, conditions)
-      if (seen.has(`~${id}`)) continue
-      seen.add(`~${id}`)
-      steps.push(breathStep(id, BREATH[stage - 1] * Math.min(1, factor + 0.15), stage))
-      continue
-    }
-    const id = safeExercise(it.id, conditions)
-    if (!id || seen.has(id)) continue
+    const id = it.breath ? null : safeExercise(it.id, conditions)
+    if (!it.breath && !id) continue
     // a relaxation used as a stand-in must not end the session early
     if (id === 'savasana' && it.id !== 'savasana') continue
-    seen.add(id)
-    steps.push(...exerciseSteps(id, { stage, factor, rounds: it.rounds }))
+    const next = it.breath ? { breath: safeBreath(it.breath, conditions) } : { ...it, id }
+    if (seen.has(keyOf(next))) continue
+    seen.add(keyOf(next))
+    items.push(next)
   }
-  return steps
+  return items
+}
+
+/**
+ * The one thing a goal adds to a day, or null. Several goals take turns.
+ * Trials are full already, and on a day of rest only calm has something to add.
+ */
+function extraFor(day, items, goals, conditions) {
+  if (!goals.length || isGuardian(day)) return null
+  const rest = PLAN[day - 1].type === 'breath'
+  if (rest && !goals.includes('calm')) return null
+  const there = new Set(items.map(keyOf))
+  const goal = rest ? 'calm' : goals[(day - 1) % goals.length]
+  const fits = GOAL_PLAN[goal].extra.filter((key) => {
+    const it = itemOf(key)
+    const same = it.breath
+      ? safeBreath(it.breath, conditions) === it.breath
+      : safeExercise(it.id, conditions) === it.id
+    return same && !there.has(key) && FIRST_DAY[key] <= Math.max(TAUGHT, day)
+  })
+  if (!fits.length) return null
+  return { ...itemOf(fits[Math.floor((day - 1) / goals.length) % fits.length]), goal }
+}
+
+/** Builds the full session for a day, tuned to level, health flags and goals. */
+export function buildDay(day, { level = 'normal', conditions = [], goals = [] } = {}) {
+  const stage = stageOf(day)
+  const factor = LEVELS[level] ?? 1
+  const items = safeItems(day, conditions)
+
+  const extra = extraFor(day, items, goals, conditions)
+  if (extra) {
+    const rank = rankOf(extra)
+    const at = items.findIndex((it) => !it.breath && rankOf(it) > rank)
+    items.splice(at < 0 ? items.length - 1 : at, 0, extra)
+  }
+
+  // the more goals, the gentler the lean; someone who wants everything gets the balanced plan
+  const lean = goals.length ? (GOALS.length - goals.length) / (GOALS.length - 1) : 0
+  const wanted = (it) =>
+    goals.some((g) => GOAL_PLAN[g].cats.includes(catOf(it)) || GOAL_PLAN[g].ids?.includes(it.id))
+  const weight = (it) => 1 + lean * (wanted(it) ? MORE : -LESS)
+  const breathFor = (it) =>
+    BREATH[stage - 1] * Math.min(1, factor + 0.15) * (it.goal ? 0.5 : Math.max(1, weight(it)))
+
+  return items.flatMap((it) => {
+    const steps = it.breath
+      ? [breathStep(it.breath, breathFor(it), stage)]
+      : exerciseSteps(it.id, { stage, factor: factor * weight(it), rounds: it.rounds })
+    return it.goal ? steps.map((s) => ({ ...s, goal: it.goal })) : steps
+  })
 }
 
 /** Free practice: a balanced session of about `minutes` from unlocked exercises. */

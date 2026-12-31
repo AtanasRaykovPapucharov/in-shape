@@ -19,8 +19,7 @@ export const useSession = defineStore('session', {
       this.$patch({ kind, day, kriya, steps, back, result: null })
     },
     startDay(day) {
-      const { level, conditions } = useGame().profile
-      this.begin('day', buildDay(day, { level, conditions }), { day, back: `/day/${day}` })
+      this.begin('day', buildDay(day, useGame().profile), { day, back: `/day/${day}` })
     },
     free(focus, minutes) {
       const game = useGame()

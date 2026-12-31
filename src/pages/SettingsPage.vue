@@ -123,6 +123,17 @@
         <p class="sub">{{ $t('settings.paceText') }}</p>
       </section>
 
+      <section v-if="!game.finished" id="reminder" class="section">
+        <h2>{{ $t('remind.name') }}</h2>
+        <ReminderCard />
+      </section>
+
+      <section id="goals" class="section">
+        <h2>{{ $t('settings.goals') }}</h2>
+        <p class="sub">{{ $t('settings.goalsText') }}</p>
+        <GoalPicker />
+      </section>
+
       <section class="section">
         <h2>{{ $t('settings.level') }}</h2>
         <div class="cols three" role="radiogroup" :aria-label="$t('settings.level')">
@@ -222,8 +233,10 @@ import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
 import ColorStudio from '@/components/ColorStudio.vue'
+import GoalPicker from '@/components/GoalPicker.vue'
 import HealthPicker from '@/components/HealthPicker.vue'
 import HubLink from '@/components/HubLink.vue'
+import ReminderCard from '@/components/ReminderCard.vue'
 import SkinPicker from '@/components/SkinPicker.vue'
 import { useGame } from '@/stores/game'
 import { useSettings } from '@/stores/settings'

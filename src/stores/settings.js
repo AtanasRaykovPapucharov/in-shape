@@ -17,6 +17,7 @@ const defaults = () => ({
   haptics: true,
   mudras3d: false, // the 24 hands: drawings or 3D
   freePace: false,
+  reminder: { time: '08:00', set: '' }, // `set`: the time that went into the calendar
 })
 
 export const useSettings = defineStore('settings', {

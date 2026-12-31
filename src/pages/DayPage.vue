@@ -23,6 +23,14 @@
 
       <div class="wrap">
         <h2>{{ $t('day.contents') }}</h2>
+        <p v-if="aims.length" class="sub note">
+          {{
+            aims.length === GOALS.length
+              ? $t('day.aimsAll')
+              : $t('day.aims', { what: aims.join(', ') })
+          }}
+          <router-link to="/settings#goals">{{ $t('day.aimsChange') }}</router-link>
+        </p>
         <p v-if="swapped" class="sub note">{{ $t('day.swapped') }}</p>
         <ol class="list">
           <li v-for="(g, i) in groups" :key="i">
@@ -30,6 +38,11 @@
             <span class="name"
               ><strong>{{ g.name }}</strong
               ><span class="sub num">{{ g.info }}</span></span
+            >
+            <span v-if="g.goal" class="aim"
+              ><q-icon :name="GOAL_ICONS[g.goal]" size="20px" />{{
+                $t(`welcome.goals.${g.goal}`)
+              }}</span
             >
           </li>
         </ol>
@@ -82,10 +95,11 @@ import { useSettings } from '@/stores/settings'
 import { useSession } from '@/stores/session'
 import { useSkin } from '@/composables/useSkin'
 import { useLabels } from '@/composables/useLabels'
-import { DAYS, PLAN, buildDay, isGuardian, stageOf, totalSecs } from '@/data/plan'
+import { DAYS, GOALS, PLAN, buildDay, isGuardian, stageOf, totalSecs } from '@/data/plan'
 import { FOES, scrollFor, unlocksAt } from '@/data/rewards'
 import { breathPose, keyPose } from '@/figure/animate'
 import { unlockAudio } from '@/audio/engine'
+import { GOAL_ICONS } from '@/icons'
 
 const route = useRoute()
 const router = useRouter()
@@ -123,6 +137,9 @@ const swapped = computed(() => {
   return usual.size !== mine.size || [...mine].some((id) => !usual.has(id))
 })
 
+/** What the plan leans towards. */
+const aims = computed(() => game.profile.goals.map((g) => t(`welcome.goals.${g}`).toLowerCase()))
+
 /** Steps folded into one row per exercise. */
 const groups = computed(() => {
   const out = []
@@ -132,6 +149,7 @@ const groups = computed(() => {
     out.push({
       id: s.id,
       type: s.type,
+      goal: s.goal,
       name: stepName(s),
       pose: s.type === 'breath' ? breathPose(s.id) : keyPose(s.id),
       info: s.rounds
@@ -217,6 +235,24 @@ function start() {
     line-height: 1.3;
     min-width: 0;
   }
+}
+.aim {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  max-width: 40%;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.2;
+  .q-icon {
+    flex: none;
+    color: var(--mark);
+  }
+}
+.note a {
+  color: var(--ink);
+  font-weight: 650;
 }
 .thumb {
   flex: none;

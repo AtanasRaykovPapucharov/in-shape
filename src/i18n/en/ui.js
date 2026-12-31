@@ -75,6 +75,9 @@ export default {
   },
   day: {
     contents: 'What awaits you',
+    aims: 'The plan leans towards: {what}.',
+    aimsAll: 'A balanced plan with a little of everything.',
+    aimsChange: 'Change goals',
     again: 'Repeat the day',
     reward: 'Reward',
     scroll: 'Tip',
@@ -379,6 +382,9 @@ export default {
     haptics: 'Vibration',
     pace: 'Free pace',
     paceText: 'Opens the next day right away instead of tomorrow.',
+    goals: 'Goals',
+    goalsText:
+      'Exercises for your goals get more time, and most days add one more of them. With none or all of them chosen, the plan is balanced.',
     level: 'Intensity',
     levels: { gentle: 'Gentle', normal: 'Normal', strong: 'Strong' },
     health: 'Health',
@@ -396,6 +402,19 @@ export default {
     reset: 'Start over',
     resetText: 'This deletes your days, XP, tests and badges. It cannot be undone.',
     resetYes: 'Delete everything',
+  },
+  remind: {
+    name: 'Reminder',
+    ask: 'Shall we remind you tomorrow?',
+    text: 'Puts the training in your calendar, which rings every day until the 40 days are over. {n} day left. | Puts the training in your calendar, which rings every day until the 40 days are over. {n} days left.',
+    time: 'Time',
+    google: 'Google Calendar',
+    file: 'Another calendar',
+    set: 'Sent to the calendar for {time}.',
+    hint: 'Press “Save” in the calendar to make it work. Google reminds you according to your notification settings. If you change the time, delete the old entry.',
+    fail: 'The file could not be saved. Try Google Calendar.',
+    title: 'In Shape: time to train',
+    event: 'Roll out your mat and open today’s training.',
   },
   health: {
     bp: 'High blood pressure, heart or glaucoma',
@@ -415,7 +434,7 @@ export default {
     name: 'What should we call you?',
     nameHint: 'Your name or nickname',
     goal: 'What are you after?',
-    goalText: 'Choose one or more.',
+    goalText: 'Choose one or more. The plan will lean towards them.',
     goalAll: 'All of them',
     goals: {
       energy: 'More energy',

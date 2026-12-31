@@ -93,6 +93,11 @@
           <p v-if="r.exercises.length">{{ r.exercises.map(keyName).join(', ') }}</p>
         </section>
 
+        <section v-if="remind" class="section">
+          <h2>{{ $t('remind.ask') }}</h2>
+          <ReminderCard />
+        </section>
+
         <section v-if="tip" class="section">
           <h2>{{ $t('finish.scroll') }}</h2>
           <TipCard :n="tip" />
@@ -137,9 +142,11 @@ import { useI18n } from 'vue-i18n'
 import BadgeStamp from '@/components/BadgeStamp.vue'
 import MalaBeads from '@/components/MalaBeads.vue'
 import HeroFigure from '@/components/HeroFigure.vue'
+import ReminderCard from '@/components/ReminderCard.vue'
 import TipCard from '@/components/TipCard.vue'
 import { useGame } from '@/stores/game'
 import { useSession } from '@/stores/session'
+import { useSettings } from '@/stores/settings'
 import { useLabels } from '@/composables/useLabels'
 import { useSkin } from '@/composables/useSkin'
 import { DAYS, isGuardian, stageOf } from '@/data/plan'
@@ -152,6 +159,7 @@ const router = useRouter()
 const { t } = useI18n()
 const game = useGame()
 const session = useSession()
+const settings = useSettings()
 const { skin, isNinja } = useSkin()
 const { unlockName, keyName } = useLabels()
 
@@ -164,6 +172,9 @@ const scene = computed(() => skin.value.scene[stage - 1])
 const foe = session.kind === 'day' && isGuardian(session.day) ? FOES[stage - 1] : null
 const summit = computed(() => session.day === DAYS && r.value?.firstTime)
 const tip = computed(() => (r.value?.firstTime ? scrollFor(session.day) : null))
+/** Asked in the first days only, and never again once there is one. */
+const asked = settings.reminder.set
+const remind = computed(() => r.value?.firstTime && session.day <= 3 && !asked)
 const dest = computed(() => (session.kind === 'day' ? '/trail' : session.back))
 const wearable = (u) => u.type === 'outfit' || u.type === 'accent'
 const SHORT = { day: 'finish.tooShort', kriya: 'kriya.tooShort' }

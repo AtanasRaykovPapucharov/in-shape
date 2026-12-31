@@ -1,9 +1,17 @@
+import {
+  symRoundedBolt,
+  symRoundedFitnessCenter,
+  symRoundedSelfImprovement,
+  symRoundedSpa,
+} from '@quasar/extras/material-symbols-rounded'
+
 export {
   symRoundedBedtime as iMoon,
   symRoundedHome as iHome,
   symRoundedPsychology as iMind,
   symRoundedAccessibilityNew as iBody,
   symRoundedAir as iBreath,
+  symRoundedAlarm as iAlarm,
   symRoundedArrowBack as iBack,
   symRoundedBolt as iEnergy,
   symRoundedCheck as iCheck,
@@ -37,3 +45,11 @@ export {
   symRoundedVolumeUp as iSound,
   symRoundedWarning as iCare,
 } from '@quasar/extras/material-symbols-rounded'
+
+/** One sign for every goal of src/data/plan.js. */
+export const GOAL_ICONS = {
+  energy: symRoundedBolt,
+  calm: symRoundedSpa,
+  back: symRoundedSelfImprovement,
+  strong: symRoundedFitnessCenter,
+}

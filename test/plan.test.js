@@ -3,6 +3,8 @@ import {
   ALTITUDES,
   DAYS,
   FIRST_DAY,
+  GOALS,
+  GOAL_PLAN,
   PLAN,
   altitude,
   breathStep,
@@ -57,7 +59,49 @@ describe('40-day plan', () => {
   it('starts short and stays under 45 minutes', () => {
     expect(totalSecs(buildDay(1, {})) / 60).toBeLessThan(11)
     for (let d = 1; d <= DAYS; d++)
-      expect(totalSecs(buildDay(d, { level: 'strong' })) / 60, `day ${d}`).toBeLessThan(45)
+      expect(
+        totalSecs(buildDay(d, { level: 'strong', goals: ['strong'] })) / 60,
+        `day ${d}`,
+      ).toBeLessThan(45)
+  })
+  it('bends towards the goals without growing much, forgetting an exercise or breaking a health rule', () => {
+    const sets = Array.from({ length: 2 ** GOALS.length }, (_, n) =>
+      GOALS.filter((_, i) => n & (1 << i)),
+    )
+    for (let d = 1; d <= DAYS; d++) {
+      const plain = buildDay(d)
+      for (const goals of sets) {
+        const steps = buildDay(d, { goals })
+        const ids = steps.map((s) => s.id)
+        for (const s of plain) expect(ids, `day ${d} ${goals}`).toContain(s.id)
+        expect(totalSecs(steps) / totalSecs(plain), `day ${d} ${goals}`).toBeLessThan(1.35)
+        expect(totalSecs(steps) / totalSecs(plain), `day ${d} ${goals}`).toBeGreaterThan(0.9)
+        const more = new Set(steps.filter((s) => s.goal).map((s) => s.id))
+        expect(more.size).toBeLessThanOrEqual(goals.length && !isGuardian(d) ? 1 : 0)
+        for (const s of steps) if (s.goal) expect(goals).toContain(s.goal)
+        expect(steps.at(-1).id).toBe('savasana')
+        expect(steps[0].type).toBe('breath')
+      }
+      expect(buildDay(d, { goals: [] })).toEqual(plain)
+    }
+    for (const c of combos)
+      for (let d = 1; d <= DAYS; d++)
+        for (const g of GOALS)
+          for (const s of buildDay(d, { conditions: c, goals: [g] })) {
+            const avoid = (s.type === 'breath' ? BREATHS : EXERCISES)[s.id].avoid ?? []
+            expect(
+              avoid.filter((x) => c.includes(x)),
+              `day ${d} ${s.id}`,
+            ).toEqual([])
+          }
+  })
+  it('gives each goal something of its own on most days', () => {
+    for (const g of GOALS) {
+      const { extra } = GOAL_PLAN[g]
+      for (const key of extra) expect(FIRST_DAY[key], key).toBeGreaterThan(0)
+      const days = PLAN.filter((d) => buildDay(d.day, { goals: [g] }).some((s) => s.goal === g))
+      expect(days.length, g).toBeGreaterThanOrEqual(30)
+    }
   })
   it('climbs from Borovets to Musala', () => {
     expect(altitude(0)).toBe(1350)

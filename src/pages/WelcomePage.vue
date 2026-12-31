@@ -48,28 +48,7 @@
         <template v-else-if="step === 2">
           <h2>{{ $t('welcome.goal') }}</h2>
           <p class="sub">{{ $t('welcome.goalText') }}</p>
-          <div class="two" role="group" :aria-label="$t('welcome.goal')">
-            <button
-              v-for="g in GOALS"
-              :key="g"
-              type="button"
-              class="option"
-              role="checkbox"
-              :aria-checked="goals.includes(g)"
-              @click="toggle(g)"
-            >
-              <q-icon :name="ICONS[g]" size="24px" />{{ $t(`welcome.goals.${g}`) }}
-            </button>
-            <button
-              type="button"
-              class="option every"
-              role="checkbox"
-              :aria-checked="goals.length === GOALS.length"
-              @click="game.profile.goals = goals.length === GOALS.length ? [] : [...GOALS]"
-            >
-              {{ $t('welcome.goalAll') }}
-            </button>
-          </div>
+          <GoalPicker />
           <h2 class="gap">{{ $t('welcome.level') }}</h2>
           <div class="stack" role="radiogroup" :aria-label="$t('welcome.level')">
             <button
@@ -109,7 +88,7 @@
             no-caps
             unelevated
             class="btn go"
-            :disable="step === 2 && !goals.length"
+            :disable="step === 2 && !game.profile.goals.length"
             :label="$t(step === 0 ? 'welcome.go' : step === LAST ? 'welcome.agree' : 'common.next')"
             @click="next"
           />
@@ -123,6 +102,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
+import GoalPicker from '@/components/GoalPicker.vue'
 import HealthPicker from '@/components/HealthPicker.vue'
 import HeroFigure from '@/components/HeroFigure.vue'
 import SkinPicker from '@/components/SkinPicker.vue'
@@ -130,22 +110,18 @@ import { useGame } from '@/stores/game'
 import { useSettings } from '@/stores/settings'
 import { reducedMotion } from '@/composables/useClock'
 import { useSkin } from '@/composables/useSkin'
-import { GOALS, LEVELS } from '@/data/plan'
+import { LEVELS } from '@/data/plan'
 import P from '@/figure/poses'
 import { previewAt } from '@/figure/animate'
-import { iBack, iCalm, iDojo, iEnergy, iStrength } from '@/icons'
+import { iBack } from '@/icons'
 
 const LAST = 3
-const ICONS = { energy: iEnergy, calm: iCalm, back: iDojo, strong: iStrength }
 
 const router = useRouter()
 const game = useGame()
 const settings = useSettings()
 const { skin } = useSkin()
 const step = ref(0)
-const goals = computed(() => game.profile.goals)
-const toggle = (g) =>
-  (game.profile.goals = GOALS.filter((x) => goals.value.includes(x) !== (x === g)))
 const scene = computed(() => skin.value.scene[[0, 0, 1, 2][step.value]])
 const sun = (t) => ({ pose: reducedMotion() ? P.downDog : previewAt('sun', t), breath: 0.4 })
 const pose = computed(() => [P.downDog, null, P.warrior, P.meditate][step.value])
@@ -237,18 +213,6 @@ function next() {
   max-width: 560px;
   margin-inline: auto;
   gap: 14px;
-}
-.two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  .option {
-    line-height: 1.25;
-  }
-  .every {
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
 }
 .gap {
   margin-top: 14px;
